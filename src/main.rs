@@ -1,0 +1,287 @@
+//! reflex: a QoE agent for broadband gateways.
+//!
+//! It probes latency, loss and DNS from inside the gateway, aggregates per
+//! window, and reports. It runs as one native process in whatever the
+//! gateway's execution environment gives it, and stays inside a few
+//! megabytes of memory and disk: the smallest gateway it targets leaves
+//! about 7 MB of disk and 14 MB of memory for the whole application.
+
+mod addr;
+mod agent;
+mod bootstrap;
+mod caps;
+mod config;
+mod history;
+mod http;
+mod probe;
+mod report;
+mod stats;
+mod usp;
+mod web;
+
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const DEFAULT_CONFIG: &str = "/etc/reflex/config.json";
+
+/// Per-process seed for probe phases, from the clock and the pid. Not for
+/// anything security-sensitive.
+pub fn rand_seed() -> u64 {
+    let t = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos() as u64;
+    let mut x = t ^ ((std::process::id() as u64) << 32);
+    x ^= x >> 33;
+    x = x.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    x ^ (x >> 33)
+}
+
+fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let mut path = std::env::var("REFLEX_CONFIG").unwrap_or_else(|_| DEFAULT_CONFIG.into());
+    let mut once = false;
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--config" | "-c" => path = args.next().unwrap_or_default(),
+            "--once" => once = true,
+            "--caps" => {
+                println!("{}", serde_json::to_string(&caps::discover(None)).unwrap());
+                return;
+            }
+            "--version" => {
+                println!("reflex {VERSION}");
+                return;
+            }
+            _ => {
+                eprintln!("usage: reflex [--config PATH] [--once] [--caps] [--version]");
+                std::process::exit(2);
+            }
+        }
+    }
+    let cfg = match config::Config::load(&path) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("reflex: {e}");
+            std::process::exit(1);
+        }
+    };
+
+    // --once reports after one round of every target, for checking a setup.
+    let once_window = cfg
+        .target
+        .iter()
+        .map(|t| Duration::from_secs(t.interval) + Duration::from_millis(t.timeout))
+        .max()
+        .unwrap_or_default();
+    let agent = Arc::new(Mutex::new(agent::Agent::new(path, cfg)));
+    eprintln!(
+        "reflex {VERSION}: vantage {}",
+        serde_json::to_string(&*agent.lock().unwrap().vantage).unwrap()
+    );
+    let socket = std::env::var("REFLEX_USP_SOCKET").ok();
+    let service = (!once).then(|| usp::service::start(agent.clone(), socket));
+
+    let mut pusher: Pushing = None;
+    if !once {
+        watch_for_stop();
+        // Before the first window: an install is confirmed in seconds, and
+        // the collector's settings decide what the first window measures.
+        let cfg = agent.lock().unwrap().config.clone();
+        let want = collector_wanted(&cfg);
+        repoint(&mut pusher, &want);
+        fetch_settings(&agent, &pusher);
+        if let Some((_, p)) = pusher.as_mut() {
+            let at = now();
+            let mut live = {
+                let mut a = agent.lock().unwrap();
+                a.collector.status = p.status;
+                a.live()
+            };
+            live.end = at;
+            if let Err(e) = p.announce(at, &live.started_report().to_string()) {
+                eprintln!("reflex: collector {}: {e}", p.status);
+            }
+            agent.lock().unwrap().collector.status = p.status;
+        }
+    }
+    loop {
+        let window = if once {
+            once_window
+        } else {
+            Duration::from_secs(agent.lock().unwrap().config.window_seconds)
+        };
+        let stopping = sleep_or_stop(window);
+        let end = now();
+        let (closed, notices, history) = {
+            let mut a = agent.lock().unwrap();
+            let (c, n) = a.close_window(end);
+            (c, n, a.history.clone())
+        };
+        println!("{}", closed.bulk_data_report());
+        if let Some(s) = &service {
+            for n in notices {
+                match n.trace_to.clone() {
+                    Some((host, family)) if !host.is_empty() => {
+                        // A trace takes seconds; the event waits for it,
+                        // the window loop does not.
+                        let s = s.clone();
+                        std::thread::Builder::new()
+                            .name("auto-trace".into())
+                            .stack_size(128 * 1024)
+                            .spawn(move || {
+                                let mut n = n;
+                                let path = addr::resolve(&host, 0, family)
+                                    .map(|dst| {
+                                        let t =
+                                            probe::trace::trace(dst, 30, 3, Duration::from_secs(1));
+                                        probe::trace::summary(&t)
+                                    })
+                                    .unwrap_or_default();
+                                if let Some(a) = n.args.iter_mut().find(|(k, _)| k == "PathTrace") {
+                                    a.1 = path;
+                                }
+                                s.event(&n);
+                            })
+                            .ok();
+                    }
+                    _ => s.event(&n),
+                }
+            }
+        }
+
+        // A Set may change the collector, and so may the bootstrap
+        // command, whose URL the ACS can replace or rotate at any time.
+        let want = collector_wanted(&closed.config);
+        repoint(&mut pusher, &want);
+        let from_command = !closed.config.bootstrap.collector_url_command.is_empty();
+        let mut state = match pusher.as_mut() {
+            Some((_, p)) => {
+                let (d, r) = p.deliver(&history, end, |w| w.bulk_data_report().to_string());
+                if d.dropped > 0 {
+                    eprintln!("reflex: {} windows left the history undelivered", d.dropped);
+                }
+                if let Err(e) = r {
+                    eprintln!(
+                        "reflex: collector {}, {} windows held: {e}",
+                        p.status,
+                        p.pending(&history)
+                    );
+                }
+                report::CollectorState {
+                    status: p.status,
+                    last_delivery: p.last_delivery,
+                    pending: p.pending(&history),
+                    dropped: p.dropped,
+                    bootstrapped: None,
+                }
+            }
+            None => report::CollectorState {
+                status: "Disabled",
+                ..Default::default()
+            },
+        };
+        if from_command && want.enable {
+            state.bootstrapped = Some(web::without_userinfo(&want.url));
+        }
+        agent.lock().unwrap().collector = state;
+        if once || stopping {
+            // A clean stop has just delivered the window it cut short.
+            return;
+        }
+        fetch_settings(&agent, &pusher);
+    }
+}
+
+type Pushing = Option<(config::Collector, http::Pusher)>;
+
+/// Where this configuration says to report: its own `Collector`, or
+/// what the bootstrap command prints when one is configured.
+fn collector_wanted(cfg: &config::Config) -> config::Collector {
+    if cfg.bootstrap.collector_url_command.is_empty() {
+        return cfg.collector.clone();
+    }
+    let url = bootstrap::collector_url(&cfg.bootstrap.collector_url_command);
+    config::Collector {
+        enable: url.is_some(),
+        url: url.unwrap_or_default(),
+        token: String::new(),
+    }
+}
+
+fn repoint(pusher: &mut Pushing, want: &config::Collector) {
+    if pusher.as_ref().map(|(c, _)| c) == Some(want) {
+        return;
+    }
+    let old = pusher.take().map(|(_, p)| p);
+    *pusher = want
+        .enable
+        .then(|| match web::parse_url(&want.url) {
+            Ok(u) => Some((
+                want.clone(),
+                http::Pusher::replacing(old, u, want.token.clone()),
+            )),
+            Err(e) => {
+                eprintln!("reflex: Collector.URL: {e}");
+                None
+            }
+        })
+        .flatten();
+}
+
+/// Asks the collector for this agent's settings and applies them when
+/// they differ from what it runs. A gateway with no USP Controller has
+/// no other way to be told what to measure.
+fn fetch_settings(agent: &Arc<Mutex<agent::Agent>>, pusher: &Pushing) {
+    let Some((_, p)) = pusher else { return };
+    let Some(settings) = p.settings() else { return };
+    let mut a = agent.lock().unwrap();
+    match a.config.with_settings(&settings) {
+        Ok(c) if c == *a.config => {}
+        Ok(c) => {
+            if let Err(e) = a.apply(c) {
+                eprintln!("reflex: the collector's settings were not applied: {e}");
+            }
+        }
+        Err(e) => eprintln!("reflex: the collector's settings were refused: {e}"),
+    }
+}
+
+static STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+extern "C" fn on_stop(_: libc::c_int) {
+    STOP.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// A stop asked for politely ends the window early and reports it,
+/// rather than losing what it measured.
+fn watch_for_stop() {
+    let handler = on_stop as extern "C" fn(libc::c_int) as libc::sighandler_t;
+    unsafe {
+        libc::signal(libc::SIGTERM, handler);
+        libc::signal(libc::SIGINT, handler);
+    }
+}
+
+/// Sleeps for `window`, or until a stop is asked for; true when it was.
+fn sleep_or_stop(window: Duration) -> bool {
+    let until = std::time::Instant::now() + window;
+    loop {
+        if STOP.load(std::sync::atomic::Ordering::Relaxed) {
+            return true;
+        }
+        let left = until.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            return false;
+        }
+        std::thread::sleep(left.min(Duration::from_secs(1)));
+    }
+}

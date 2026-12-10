@@ -1,0 +1,31 @@
+[package]
+name = "reflex"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Embedded CPE QoE agent: latency, loss and DNS probes reported over USP or HTTP"
+publish = false
+
+[dependencies]
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# HTTPS for HTTP targets, HTTPTest() and the collector. About 0.9 MB on
+# armv7 with the bundled roots; a build without it (--no-default-features)
+# takes http:// only. ring, not aws-lc: it cross-compiles to every target
+# with zig and no cmake.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+webpki-roots = { version = "1", optional = true }
+
+[features]
+default = ["tls"]
+tls = ["dep:rustls", "dep:webpki-roots"]
+
+# Size first: the smallest target leaves about 7 MB of disk and 14 MB of
+# memory for the whole application.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

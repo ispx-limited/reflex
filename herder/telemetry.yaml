@@ -1,0 +1,70 @@
+# reflex's results, its events and its command, for USP gateways that
+# run it, scoped to the tag the rollout applies.
+#
+# Results are sampled rather than subscribed: every window changes a
+# dozen values per target, which as ValueChange would be a notification
+# per value per window. The gateway's own Bulk Data agent reads the
+# Result objects once a window and pushes one report. The interval
+# matches reflex's default WindowSeconds; retain is 3, the most obuspa
+# keeps, so a short broker outage leaves no hole.
+#
+# Degraded! and Recovered! go on the device timeline, where a support
+# agent looks. OperationComplete covers ProbeNow(): a USP Broker refuses
+# a Service's asynchronous command for a Controller with no such
+# subscription. ValueChange keeps the configuration the module shows in
+# step with Sets, and ObjectDeletion on the Target table clears a
+# deleted row's values from the device's view (an agent takes
+# ObjectDeletion on a table only, not on the app's root object).
+apiVersion: telemetry.herder.io/v1alpha1
+kind: TelemetryProfile
+metadata:
+  name: usp-reflex
+spec:
+  priority: 11
+  deviceSelector:
+    matchExpressions:
+      - key: "protocol:usp"
+        operator: Exists
+      - key: "dataModel:device"
+        operator: Exists
+      - key: "tag:app:reflex"
+        operator: Exists
+  subscriptions:
+    - notifType: Event
+      timeline: true
+      referenceList:
+        - Device.X_ISPX-CO_Reflex.Target.*.Degraded!
+        - Device.X_ISPX-CO_Reflex.Target.*.Recovered!
+    - notifType: OperationComplete
+      referenceList:
+        - Device.X_ISPX-CO_Reflex.
+    - notifType: ValueChange
+      referenceList:
+        - Device.X_ISPX-CO_Reflex.Target.*.Enable
+        - Device.X_ISPX-CO_Reflex.Target.*.Host
+        - Device.X_ISPX-CO_Reflex.Target.*.LatencyThreshold
+        - Device.X_ISPX-CO_Reflex.Target.*.LossThreshold
+        - Device.X_ISPX-CO_Reflex.Target.*.Status
+    - notifType: ObjectDeletion
+      referenceList:
+        - Device.X_ISPX-CO_Reflex.Target.
+  parameters:
+    - path: "Device.X_ISPX-CO_Reflex.Target.{i}.Alias"
+      interval: 0
+    - path: "Device.X_ISPX-CO_Reflex.Target.{i}.Type"
+      interval: 0
+    - path: "Device.X_ISPX-CO_Reflex.Target.{i}.Host"
+      interval: 0
+    - path: "Device.X_ISPX-CO_Reflex.Target.{i}.Enable"
+      interval: 0
+    - path: "Device.X_ISPX-CO_Reflex.Target.{i}.LatencyThreshold"
+      interval: 0
+    - path: "Device.X_ISPX-CO_Reflex.Target.{i}.LossThreshold"
+      interval: 0
+  sampled:
+    - interval: 300
+      retain: 3
+      parameters:
+        - Device.X_ISPX-CO_Reflex.Target.*.Status
+        - Device.X_ISPX-CO_Reflex.Target.*.Method
+        - Device.X_ISPX-CO_Reflex.Target.*.Result.

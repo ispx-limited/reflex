@@ -1,0 +1,80 @@
+# reflex on the device page: one card per probe target, headed by its
+# alias and the host it measures, with the last closed window's results.
+# Round trips are in microseconds, as the agent reports them. Enable is
+# the one control: a support agent pausing a target that is misleading a
+# diagnosis. Thresholds are readings here; they are configuration, set
+# for a fleet by provisioning rather than per home.
+apiVersion: modules.herder.io/v1alpha1
+kind: ServiceModule
+metadata:
+  name: reflex
+spec:
+  description: Latency, loss and DNS measured from inside the gateway by reflex.
+  app: reflex
+  layout: cards
+  fields:
+    - name: target_alias
+      canonical: canonical.reflex.target.{i}.alias
+      type: string
+      role: title
+      description: The target's name.
+    - name: target_host
+      canonical: canonical.reflex.target.{i}.host
+      type: string
+      role: subtitle
+      description: The host or address measured.
+    - name: target_enable
+      canonical: canonical.reflex.target.{i}.enable
+      type: bool
+      writable: true
+      widget: toggle
+      description: Whether the target is probed.
+    - name: target_degraded
+      canonical: canonical.reflex.target.{i}.degraded
+      type: bool
+      description: Whether the last window crossed a threshold.
+    - name: target_status
+      canonical: canonical.reflex.target.{i}.status
+      type: string
+      description: Measuring, or why the agent cannot.
+    - name: target_type
+      canonical: canonical.reflex.target.{i}.type
+      type: string
+      description: What is measured, ICMP, TCP or DNS.
+    - name: target_p95_rtt
+      canonical: canonical.reflex.target.{i}.p95_rtt
+      type: int
+      unit: µs
+      description: 95th percentile round trip in the last window.
+    - name: target_average_rtt
+      canonical: canonical.reflex.target.{i}.average_rtt
+      type: int
+      unit: µs
+      description: Mean round trip in the last window.
+    - name: target_jitter
+      canonical: canonical.reflex.target.{i}.jitter
+      type: int
+      unit: µs
+      description: Mean difference between consecutive round trips.
+    - name: target_sent
+      canonical: canonical.reflex.target.{i}.sent
+      type: int
+      description: Probes sent in the last window.
+    - name: target_lost
+      canonical: canonical.reflex.target.{i}.lost
+      type: int
+      description: Probes unanswered in the last window.
+    - name: target_latency_threshold
+      canonical: canonical.reflex.target.{i}.latency_threshold
+      type: int
+      unit: µs
+      description: Round trip above which a window is degraded; 0 is off.
+    - name: target_loss_threshold
+      canonical: canonical.reflex.target.{i}.loss_threshold
+      type: int
+      unit: "%"
+      description: Loss above which a window is degraded; 0 is off.
+    - name: target_window_end
+      canonical: canonical.reflex.target.{i}.window_end
+      type: string
+      description: When the last window closed.

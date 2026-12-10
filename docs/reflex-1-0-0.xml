@@ -1,0 +1,1350 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  reflex data model: a quality-of-experience agent for broadband gateways.
+
+  One model serves three purposes with the same parameter names: the
+  objects reflex registers as a USP Service, the TR-181 Bulk Data JSON it
+  pushes to a collector, and its configuration file.
+
+  Status: draft for review. The vendor prefix X_ISPX-CO_ (TR-106 domain
+  form of ispx.co) is pending confirmation.
+
+  Copyright (c) 2026, ISPX LIMITED. Licensed under the Apache License,
+  Version 2.0.
+-->
+<dm:document
+    xmlns:dm="urn:broadband-forum-org:cwmp:datamodel-1-16"
+    xmlns:dmr="urn:broadband-forum-org:cwmp:datamodel-report-1-0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+      urn:broadband-forum-org:cwmp:datamodel-1-16
+        https://www.broadband-forum.org/cwmp/cwmp-datamodel-1-16.xsd
+      urn:broadband-forum-org:cwmp:datamodel-report-1-0
+        https://www.broadband-forum.org/cwmp/cwmp-datamodel-report-1-0.xsd"
+    spec="urn:ispx-co:reflex-1-0-0"
+    file="reflex-1-0-0.xml">
+
+  <description>
+    Vendor extension to the Device:2 root data model for reflex, an agent
+    that measures subscriber quality of experience from inside the
+    gateway: latency, loss and jitter to configured targets over ICMP,
+    TCP, UDP (STAMP), DNS and HTTP, on IPv4 and IPv6, summarised per
+    window, kept as history, and raised as events when thresholds are
+    crossed.
+  </description>
+
+  <import file="tr-181-2-21-0-usp.xml"
+      spec="urn:broadband-forum-org:tr-181-2-21-0-usp">
+    <dataType name="Alias"/>
+    <dataType name="IPAddress"/>
+    <dataType name="URL"/>
+    <dataType name="UUID"/>
+    <model name="Device:2.21"/>
+  </import>
+
+  <component name="Reflex">
+
+    <object name="X_ISPX-CO_Reflex." access="readOnly" minEntries="1"
+        maxEntries="1">
+      <description>
+        Quality-of-experience measurement from the gateway. Each
+        {{object|Target}} is probed on its own interval; results are
+        summarised per window of {{param|WindowSeconds}} and the last
+        {{param|HistoryWindows}} windows are kept in memory.
+      </description>
+
+      <parameter name="Enable" access="readWrite">
+        <description>
+          Enables or disables all probing. Disabling keeps configuration
+          and history.
+        </description>
+        <syntax>
+          <boolean/>
+          <default type="factory" value="true"/>
+        </syntax>
+      </parameter>
+
+      <parameter name="Status" access="readOnly">
+        <description>
+          Status of the agent.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Disabled"/>
+            <enumeration value="Enabled"/>
+            <enumeration value="Error_Misconfigured">
+              <description>
+                The configuration could not be applied; the previous one
+                stays in force.
+              </description>
+            </enumeration>
+          </string>
+        </syntax>
+      </parameter>
+
+      <parameter name="Version" access="readOnly">
+        <description>
+          Version of the agent.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="32"/>
+          </string>
+        </syntax>
+      </parameter>
+
+      <parameter name="WindowSeconds" access="readWrite">
+        <description>
+          Length of an aggregation window in {{units}}. Results are
+          published, history recorded and thresholds evaluated once per
+          window.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range minInclusive="60" maxInclusive="3600"/>
+            <units value="seconds"/>
+          </unsignedInt>
+          <default type="factory" value="300"/>
+        </syntax>
+      </parameter>
+
+      <parameter name="HistoryWindows" access="readWrite">
+        <description>
+          Number of closed windows kept in memory per {{object|Target}},
+          for a Controller or collector to catch up on after an outage.
+          History is not written to persistent storage.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range minInclusive="1" maxInclusive="2016"/>
+          </unsignedInt>
+          <default type="factory" value="288"/>
+        </syntax>
+      </parameter>
+
+      <parameter name="Resolver" access="readWrite">
+        <description>
+          DNS resolver for host names and for {{enum|DNS|Target.{i}.Type}}
+          targets with no {{param|Target.{i}.Host}}, as an IPv4 or IPv6
+          address (link-local with an interface scope). {{empty}} uses the
+          execution environment's resolver configuration, or the default
+          gateway when it provides none; {{param|Vantage.ResolverSource}}
+          says which.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="64"/>
+          </string>
+          <default type="factory" value=""/>
+        </syntax>
+      </parameter>
+
+      <parameter name="TargetNumberOfEntries" access="readOnly"
+         >
+        <description>
+          {{numentries}}
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+
+      <command name="PathTrace()" async="true">
+        <description>
+          Traces the path to a host, MTR-style: probes with increasing
+          hop limit, several per hop, reporting each hop's loss and round
+          trip times.
+
+          The agent SHOULD use UDP probes and read the routers' ICMP errors
+          from the socket error queue, which requires no raw socket. Where
+          neither that nor a raw socket is available the command MUST
+          complete with {{param|Status}} {{enum|Error_NotPermitted|Status}}.
+        </description>
+        <input>
+          <parameter name="Host" mandatory="true">
+            <description>
+              Host name or address to trace to.
+            </description>
+            <syntax>
+              <string>
+                <size maxLength="256"/>
+              </string>
+            </syntax>
+          </parameter>
+          <parameter name="ProtocolVersion">
+            <description>
+              Address family to trace over.
+            </description>
+            <syntax>
+              <string>
+                <enumeration value="Any"/>
+                <enumeration value="IPv4"/>
+                <enumeration value="IPv6"/>
+              </string>
+              <default type="parameter" value="Any"/>
+            </syntax>
+          </parameter>
+          <parameter name="MaxHops">
+            <description>
+              Highest hop limit probed.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <range minInclusive="1" maxInclusive="64"/>
+              </unsignedInt>
+              <default type="parameter" value="30"/>
+            </syntax>
+          </parameter>
+          <parameter name="ProbesPerHop">
+            <description>
+              Probes sent at each hop limit.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <range minInclusive="1" maxInclusive="10"/>
+              </unsignedInt>
+              <default type="parameter" value="3"/>
+            </syntax>
+          </parameter>
+          <parameter name="Timeout">
+            <description>
+              Time in {{units}} to wait for each probe's answer.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <range minInclusive="100" maxInclusive="10000"/>
+                <units value="milliseconds"/>
+              </unsignedInt>
+              <default type="parameter" value="1000"/>
+            </syntax>
+          </parameter>
+        </input>
+        <output>
+          <parameter name="Status">
+            <description>
+              Outcome of the trace.
+            </description>
+            <syntax>
+              <string>
+                <enumeration value="Complete"/>
+                <enumeration value="Error_CannotResolveHostName"/>
+                <enumeration value="Error_NoRouteToHost"/>
+                <enumeration value="Error_MaxHopCountExceeded"/>
+                <enumeration value="Error_NotPermitted"/>
+                <enumeration value="Error_Other"/>
+              </string>
+            </syntax>
+          </parameter>
+          <parameter name="ResolvedAddress">
+            <description>
+              Address traced to.
+            </description>
+            <syntax>
+              <dataType ref="IPAddress"/>
+            </syntax>
+          </parameter>
+          <object name="Hop.{i}." access="readOnly" minEntries="0"
+              maxEntries="64">
+            <description>
+              One hop of the path, in hop order.
+            </description>
+            <parameter name="Host" access="readOnly">
+              <description>
+                Name of the hop, if it resolves; otherwise {{empty}}.
+              </description>
+              <syntax>
+                <string>
+                  <size maxLength="256"/>
+                </string>
+              </syntax>
+            </parameter>
+            <parameter name="Address" access="readOnly">
+              <description>
+                Address that answered at this hop limit; {{empty}} if none
+                did.
+              </description>
+              <syntax>
+                <dataType ref="IPAddress"/>
+              </syntax>
+            </parameter>
+            <parameter name="Sent" access="readOnly">
+              <description>
+                Probes sent at this hop limit.
+              </description>
+              <syntax>
+                <unsignedInt/>
+              </syntax>
+            </parameter>
+            <parameter name="Lost" access="readOnly">
+              <description>
+                Probes with no answer.
+              </description>
+              <syntax>
+                <unsignedInt/>
+              </syntax>
+            </parameter>
+            <parameter name="MinimumRTT" access="readOnly">
+              <description>
+                Shortest round trip in {{units}}.
+              </description>
+              <syntax>
+                <unsignedInt>
+                  <units value="microseconds"/>
+                </unsignedInt>
+              </syntax>
+            </parameter>
+            <parameter name="AverageRTT" access="readOnly">
+              <description>
+                Mean round trip in {{units}}.
+              </description>
+              <syntax>
+                <unsignedInt>
+                  <units value="microseconds"/>
+                </unsignedInt>
+              </syntax>
+            </parameter>
+            <parameter name="MaximumRTT" access="readOnly">
+              <description>
+                Longest round trip in {{units}}.
+              </description>
+              <syntax>
+                <unsignedInt>
+                  <units value="microseconds"/>
+                </unsignedInt>
+              </syntax>
+            </parameter>
+          </object>
+        </output>
+      </command>
+
+      <command name="HTTPTest()" async="true">
+        <description>
+          Fetches a URL once and reports the time spent in each phase.
+        </description>
+        <input>
+          <parameter name="URL" mandatory="true">
+            <description>
+              URL to fetch. HTTP MUST be supported; HTTPS is supported in
+              builds that carry TLS.
+            </description>
+            <syntax>
+              <dataType ref="URL"/>
+            </syntax>
+          </parameter>
+          <parameter name="ProtocolVersion">
+            <description>
+              Address family to connect over.
+            </description>
+            <syntax>
+              <string>
+                <enumeration value="Any"/>
+                <enumeration value="IPv4"/>
+                <enumeration value="IPv6"/>
+              </string>
+              <default type="parameter" value="Any"/>
+            </syntax>
+          </parameter>
+          <parameter name="Timeout">
+            <description>
+              Time in {{units}} before the fetch is abandoned.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <range minInclusive="100" maxInclusive="60000"/>
+                <units value="milliseconds"/>
+              </unsignedInt>
+              <default type="parameter" value="10000"/>
+            </syntax>
+          </parameter>
+        </input>
+        <output>
+          <parameter name="Status">
+            <description>
+              Outcome of the fetch.
+            </description>
+            <syntax>
+              <string>
+                <enumeration value="Complete"/>
+                <enumeration value="Error_CannotResolveHostName"/>
+                <enumeration value="Error_NoRouteToHost"/>
+                <enumeration value="Error_Timeout"/>
+                <enumeration value="Error_TLS"/>
+                <enumeration value="Error_Other"/>
+              </string>
+            </syntax>
+          </parameter>
+          <parameter name="StatusCode">
+            <description>
+              HTTP status code of the response.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <range maxInclusive="999"/>
+              </unsignedInt>
+            </syntax>
+          </parameter>
+          <parameter name="DNSTime">
+            <description>
+              Name resolution time in {{units}}; 0 for an address.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <units value="microseconds"/>
+              </unsignedInt>
+            </syntax>
+          </parameter>
+          <parameter name="ConnectTime">
+            <description>
+              TCP connection time in {{units}}.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <units value="microseconds"/>
+              </unsignedInt>
+            </syntax>
+          </parameter>
+          <parameter name="TLSTime">
+            <description>
+              TLS handshake time in {{units}}; 0 for HTTP.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <units value="microseconds"/>
+              </unsignedInt>
+            </syntax>
+          </parameter>
+          <parameter name="TimeToFirstByte">
+            <description>
+              Time in {{units}} from sending the request to the first byte
+              of the response.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <units value="microseconds"/>
+              </unsignedInt>
+            </syntax>
+          </parameter>
+          <parameter name="TotalTime">
+            <description>
+              Time in {{units}} from the start of resolution to the last
+              byte of the response.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <units value="microseconds"/>
+              </unsignedInt>
+            </syntax>
+          </parameter>
+          <parameter name="BytesReceived">
+            <description>
+              Response bytes received, headers included.
+            </description>
+            <syntax>
+              <unsignedLong/>
+            </syntax>
+          </parameter>
+        </output>
+      </command>
+
+      <command name="ProbeNow()" async="true">
+        <description>
+          Probes one target once, outside its interval, without counting
+          the result in the window.
+        </description>
+        <input>
+          <parameter name="Target" mandatory="true">
+            <description>
+              Path of the target to probe.
+            </description>
+            <syntax>
+              <string>
+                <pathRef refType="strong" targetParent="#.Target."
+                    targetType="row"/>
+              </string>
+            </syntax>
+          </parameter>
+        </input>
+        <output>
+          <parameter name="Status">
+            <description>
+              Outcome of the probe. {{enum|Lost}} means no answer within the
+              target's timeout.
+            </description>
+            <syntax>
+              <string>
+                <enumeration value="Complete"/>
+                <enumeration value="Lost"/>
+                <enumeration value="Error_CannotResolveHostName"/>
+                <enumeration value="Error_NotPermitted"/>
+                <enumeration value="Error_Other"/>
+              </string>
+            </syntax>
+          </parameter>
+          <parameter name="RTT">
+            <description>
+              Round trip in {{units}}.
+            </description>
+            <syntax>
+              <unsignedInt>
+                <units value="microseconds"/>
+              </unsignedInt>
+            </syntax>
+          </parameter>
+        </output>
+      </command>
+    </object>
+
+    <object name="X_ISPX-CO_Reflex.Vantage." access="readOnly"
+        minEntries="1" maxEntries="1">
+      <description>
+        Where the agent measures from, found at start and refreshed every
+        window. Execution environments attach an app on the gateway's WAN,
+        behind its NAT or in a network of their own, and grant different
+        permissions; results are read against this object.
+      </description>
+
+      <parameter name="IPv4Interface" access="readOnly">
+        <description>
+          Interface of the IPv4 default route as the agent sees it;
+          {{empty}} if there is none.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="64"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="IPv4Address" access="readOnly">
+        <description>
+          IPv4 address on {{param|IPv4Interface}}.
+        </description>
+        <syntax>
+          <dataType ref="IPAddress"/>
+        </syntax>
+      </parameter>
+      <parameter name="IPv4AddressScope" access="readOnly">
+        <description>
+          Scope of {{param|IPv4Address}}.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Public"/>
+            <enumeration value="Private">
+              <description>
+                RFC 1918, RFC 6598 shared, or link-local: the agent is
+                behind NAT, or the gateway's own WAN is.
+              </description>
+            </enumeration>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="IPv4Gateway" access="readOnly">
+        <description>
+          Next hop of the IPv4 default route.
+        </description>
+        <syntax>
+          <dataType ref="IPAddress"/>
+        </syntax>
+      </parameter>
+      <parameter name="IPv6Interface" access="readOnly">
+        <description>
+          Interface of the IPv6 default route; {{empty}} if there is none.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="64"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="IPv6Address" access="readOnly">
+        <description>
+          First global or unique local IPv6 address on
+          {{param|IPv6Interface}}.
+        </description>
+        <syntax>
+          <dataType ref="IPAddress"/>
+        </syntax>
+      </parameter>
+      <parameter name="IPv6AddressScope" access="readOnly">
+        <description>
+          Scope of {{param|IPv6Address}}.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Global"/>
+            <enumeration value="ULA"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="IPv6Gateway" access="readOnly">
+        <description>
+          Next hop of the IPv6 default route, usually link-local.
+        </description>
+        <syntax>
+          <dataType ref="IPAddress"/>
+        </syntax>
+      </parameter>
+      <parameter name="Resolver" access="readOnly">
+        <description>
+          DNS resolver in use.
+        </description>
+        <syntax>
+          <dataType ref="IPAddress"/>
+        </syntax>
+      </parameter>
+      <parameter name="ResolverSource" access="readOnly">
+        <description>
+          Where {{param|Resolver}} came from.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Config"/>
+            <enumeration value="ResolvConf"/>
+            <enumeration value="Local">
+              <description>
+                No resolver configuration, and a DNS server listens on the
+                agent's own host: an environment that shares the gateway's
+                network, where the gateway's forwarder runs.
+              </description>
+            </enumeration>
+            <enumeration value="Gateway">
+              <description>
+                The execution environment provides no resolver
+                configuration; the IPv4 or IPv6 default gateway, which runs
+                the LAN's DNS forwarder, is used.
+              </description>
+            </enumeration>
+            <enumeration value="None"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="ICMPv4Method" access="readOnly">
+        <description>
+          How ICMP echo is sent.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Datagram">
+              <description>
+                Unprivileged ping socket, allowed by the gateway's
+                net.ipv4.ping_group_range.
+              </description>
+            </enumeration>
+            <enumeration value="Raw"/>
+            <enumeration value="None"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="ICMPv6Method" access="readOnly">
+        <description>
+          How ICMPv6 echo is sent.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Datagram"/>
+            <enumeration value="Raw"/>
+            <enumeration value="None"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="PathTraceMethod" access="readOnly">
+        <description>
+          How {{command|#.PathTrace()}} probes.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="ErrorQueue">
+              <description>
+                UDP probes, ICMP errors read from the socket error queue.
+              </description>
+            </enumeration>
+            <enumeration value="Raw"/>
+            <enumeration value="None"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="USPBroker" access="readOnly">
+        <description>
+          Whether a USP Broker socket is available to the agent.
+        </description>
+        <syntax>
+          <boolean/>
+        </syntax>
+      </parameter>
+    </object>
+
+    <object name="X_ISPX-CO_Reflex.Target.{i}." access="readWrite"
+        numEntriesParameter="TargetNumberOfEntries" enableParameter="Enable"
+        minEntries="0" maxEntries="32">
+      <description>
+        A measurement probed every {{param|Interval}} and summarised per
+        window. A dual-stack measurement is two rows, one per
+        {{param|ProtocolVersion}}.
+      </description>
+      <uniqueKey functional="false">
+        <parameter ref="Alias"/>
+      </uniqueKey>
+
+      <parameter name="Enable" access="readWrite">
+        <description>
+          Enables or disables this target.
+        </description>
+        <syntax>
+          <boolean/>
+          <default type="object" value="true"/>
+        </syntax>
+      </parameter>
+      <parameter name="Alias" access="readWrite">
+        <description>
+          {{datatype|expand}}
+        </description>
+        <syntax>
+          <dataType ref="Alias"/>
+        </syntax>
+      </parameter>
+      <parameter name="Type" access="readWrite">
+        <description>
+          What is measured.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="ICMP">
+              <description>
+                ICMP or ICMPv6 echo round trip.
+              </description>
+            </enumeration>
+            <enumeration value="TCP">
+              <description>
+                TCP connection establishment time. A refused connection is
+                an answer.
+              </description>
+            </enumeration>
+            <enumeration value="UDP">
+              <description>
+                STAMP (RFC 8762) test packets to a reflector.
+              </description>
+            </enumeration>
+            <enumeration value="DNS">
+              <description>
+                Time for a resolver to answer a query. NXDOMAIN is an
+                answer; SERVFAIL and REFUSED count as errors.
+              </description>
+            </enumeration>
+            <enumeration value="HTTP">
+              <description>
+                Time to first byte of a request to {{param|URL}}.
+              </description>
+            </enumeration>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="Host" access="readWrite">
+        <description>
+          Name or address to probe. An IPv6 link-local address MAY carry an
+          interface scope (fe80::1%br-lan). For {{enum|DNS|Type}} it is the
+          resolver; {{empty}} uses {{param|#.Vantage.Resolver}}. Not used
+          for {{enum|HTTP|Type}}.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="256"/>
+          </string>
+          <default type="object" value=""/>
+        </syntax>
+      </parameter>
+      <parameter name="Port" access="readWrite">
+        <description>
+          Port for {{enum|TCP|Type}} and {{enum|UDP|Type}}. For
+          {{enum|UDP|Type}}, 0 means 862, the STAMP port.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range maxInclusive="65535"/>
+          </unsignedInt>
+          <default type="object" value="0"/>
+        </syntax>
+      </parameter>
+      <parameter name="ProtocolVersion" access="readWrite">
+        <description>
+          Address family to probe over. {{enum|Any}} uses the first address
+          the host resolves to.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Any"/>
+            <enumeration value="IPv4"/>
+            <enumeration value="IPv6"/>
+          </string>
+          <default type="object" value="Any"/>
+        </syntax>
+      </parameter>
+      <parameter name="Interval" access="readWrite">
+        <description>
+          Time between probes in {{units}}. Each target starts at a random
+          offset within its interval so a fleet does not probe in step.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range minInclusive="1" maxInclusive="3600"/>
+            <units value="seconds"/>
+          </unsignedInt>
+          <default type="object" value="5"/>
+        </syntax>
+      </parameter>
+      <parameter name="Timeout" access="readWrite">
+        <description>
+          Time in {{units}} before a probe counts as lost.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range minInclusive="100" maxInclusive="30000"/>
+            <units value="milliseconds"/>
+          </unsignedInt>
+          <default type="object" value="2000"/>
+        </syntax>
+      </parameter>
+      <parameter name="DSCP" access="readWrite">
+        <description>
+          DiffServ codepoint of probe packets.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range maxInclusive="63"/>
+          </unsignedInt>
+          <default type="object" value="0"/>
+        </syntax>
+      </parameter>
+      <parameter name="DataBlockSize" access="readWrite">
+        <description>
+          Payload size in {{units}} of {{enum|ICMP|Type}} and
+          {{enum|UDP|Type}} probes.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range maxInclusive="1400"/>
+            <units value="bytes"/>
+          </unsignedInt>
+          <default type="object" value="32"/>
+        </syntax>
+      </parameter>
+      <parameter name="QueryName" access="readWrite">
+        <description>
+          Name queried by {{enum|DNS|Type}}.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="256"/>
+          </string>
+          <default type="object" value=""/>
+        </syntax>
+      </parameter>
+      <parameter name="RecordType" access="readWrite">
+        <description>
+          Record type queried by {{enum|DNS|Type}}.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="A"/>
+            <enumeration value="AAAA"/>
+          </string>
+          <default type="object" value="A"/>
+        </syntax>
+      </parameter>
+      <parameter name="URL" access="readWrite">
+        <description>
+          URL fetched by {{enum|HTTP|Type}}.
+        </description>
+        <syntax>
+          <dataType ref="URL"/>
+          <default type="object" value=""/>
+        </syntax>
+      </parameter>
+      <parameter name="LatencyThreshold" access="readWrite">
+        <description>
+          95th percentile round trip in {{units}} above which a window is
+          degraded. 0 disables the latency check.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+          <default type="object" value="0"/>
+        </syntax>
+      </parameter>
+      <parameter name="LossThreshold" access="readWrite">
+        <description>
+          Loss in {{units}} above which a window is degraded. 0 disables the
+          loss check.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range maxInclusive="100"/>
+            <units value="percent"/>
+          </unsignedInt>
+          <default type="object" value="0"/>
+        </syntax>
+      </parameter>
+      <parameter name="AutoPathTrace" access="readWrite">
+        <description>
+          Runs {{command|#.PathTrace()}} to this target when it becomes
+          degraded and reports the result with {{event|Degraded!}}.
+        </description>
+        <syntax>
+          <boolean/>
+          <default type="object" value="false"/>
+        </syntax>
+      </parameter>
+      <parameter name="Status" access="readOnly">
+        <description>
+          Whether the target is being measured.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Disabled"/>
+            <enumeration value="Measuring"/>
+            <enumeration value="Error_CannotResolveHostName"/>
+            <enumeration value="Error_NoRouteToHost"/>
+            <enumeration value="Error_NotPermitted">
+              <description>
+                The execution environment withholds what the probe needs,
+                for example any ICMP socket.
+              </description>
+            </enumeration>
+            <enumeration value="Error_Other"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="Method" access="readOnly">
+        <description>
+          How the last probe was made, for example ICMPv4Datagram,
+          ICMPv6Raw, TCPv6 or DNSv4.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="32"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="ResolvedAddress" access="readOnly">
+        <description>
+          Address the last probe went to.
+        </description>
+        <syntax>
+          <dataType ref="IPAddress"/>
+        </syntax>
+      </parameter>
+
+      <event name="Degraded!">
+        <description>
+          Sent on the first degraded window after a healthy one.
+        </description>
+        <parameter name="WindowEnd">
+          <description>
+            When the degraded window closed.
+          </description>
+          <syntax>
+            <dateTime/>
+          </syntax>
+        </parameter>
+        <parameter name="Metric">
+          <description>
+            Which threshold was crossed. When both are, {{enum|Loss}}.
+          </description>
+          <syntax>
+            <string>
+              <enumeration value="Loss"/>
+              <enumeration value="Latency"/>
+            </string>
+          </syntax>
+        </parameter>
+        <parameter name="Value">
+          <description>
+            The window's loss in percent or p95 round trip in microseconds.
+          </description>
+          <syntax>
+            <unsignedInt/>
+          </syntax>
+        </parameter>
+        <parameter name="Threshold">
+          <description>
+            The threshold crossed, in the units of {{param|Value}}.
+          </description>
+          <syntax>
+            <unsignedInt/>
+          </syntax>
+        </parameter>
+        <parameter name="PathTrace">
+          <description>
+            With {{param|#.AutoPathTrace}}: the hops, as comma-separated
+            address/loss percent/average round trip in microseconds
+            triples, nearest first; otherwise {{empty}}.
+          </description>
+          <syntax>
+            <string/>
+          </syntax>
+        </parameter>
+      </event>
+
+      <event name="Recovered!">
+        <description>
+          Sent on the first healthy window after degraded ones.
+        </description>
+        <parameter name="WindowEnd">
+          <description>
+            When the first healthy window closed.
+          </description>
+          <syntax>
+            <dateTime/>
+          </syntax>
+        </parameter>
+        <parameter name="DegradedSeconds">
+          <description>
+            How long the target was degraded, in {{units}}.
+          </description>
+          <syntax>
+            <unsignedInt>
+              <units value="seconds"/>
+            </unsignedInt>
+          </syntax>
+        </parameter>
+      </event>
+    </object>
+
+    <object name="X_ISPX-CO_Reflex.Target.{i}.Result." access="readOnly"
+        minEntries="1" maxEntries="1">
+      <description>
+        The last closed window. Round trip times are in microseconds, as
+        in the *Detailed parameters of Device.IP.Diagnostics.IPPing.
+      </description>
+
+      <parameter name="WindowEnd" access="readOnly">
+        <description>
+          When the window closed.
+        </description>
+        <syntax>
+          <dateTime/>
+        </syntax>
+      </parameter>
+      <parameter name="Sent" access="readOnly">
+        <description>
+          Probes sent in the window.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="Received" access="readOnly">
+        <description>
+          Probes answered within {{param|#.Timeout}}.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="Lost" access="readOnly">
+        <description>
+          Probes with no answer within {{param|#.Timeout}}.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="Errors" access="readOnly">
+        <description>
+          Probes that could not be sent. Counted apart from loss: they say
+          the agent could not measure, not that the network dropped
+          anything.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="MinimumRTT" access="readOnly">
+        <description>
+          Shortest round trip in {{units}}; 0 if nothing was answered.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="AverageRTT" access="readOnly">
+        <description>
+          Mean round trip in {{units}}.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="MaximumRTT" access="readOnly">
+        <description>
+          Longest round trip in {{units}}.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="P95RTT" access="readOnly">
+        <description>
+          95th percentile round trip in {{units}}, nearest rank over the
+          window's answered probes.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="P99RTT" access="readOnly">
+        <description>
+          99th percentile round trip in {{units}}.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="Jitter" access="readOnly">
+        <description>
+          Mean absolute difference in {{units}} between the round trips of
+          consecutive answered probes, in sending order.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="Degraded" access="readOnly">
+        <description>
+          Whether the window crossed {{param|#.LatencyThreshold}} or
+          {{param|#.LossThreshold}}.
+        </description>
+        <syntax>
+          <boolean/>
+        </syntax>
+      </parameter>
+      <parameter name="DNSTime" access="readOnly">
+        <description>
+          {{enum|HTTP|#.Type}} only: name resolution time in {{units}} of
+          the last successful fetch.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="ConnectTime" access="readOnly">
+        <description>
+          {{enum|HTTP|#.Type}} only: TCP connection time in {{units}}.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="TLSTime" access="readOnly">
+        <description>
+          {{enum|HTTP|#.Type}} only: TLS handshake time in {{units}}.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="StatusCode" access="readOnly">
+        <description>
+          {{enum|HTTP|#.Type}} only: HTTP status of the last fetch.
+        </description>
+        <syntax>
+          <unsignedInt>
+            <range maxInclusive="999"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+    </object>
+
+    <object name="X_ISPX-CO_Reflex.Target.{i}.History." access="readOnly"
+        minEntries="1" maxEntries="1">
+      <description>
+        The last {{param|##.HistoryWindows}} closed windows, oldest first,
+        as lists of equal length in the manner of
+        Device.PeriodicStatistics.SampleSet.{i}.Parameter.{i}.Values. An
+        element is {{empty}} where a window had nothing to measure.
+      </description>
+
+      <parameter name="WindowEnd" access="readOnly">
+        <description>
+          When each window closed.
+        </description>
+        <syntax>
+          <list/>
+          <dateTime/>
+        </syntax>
+      </parameter>
+      <parameter name="Sent" access="readOnly">
+        <description>
+          {{param|#.Result.Sent}} per window.
+        </description>
+        <syntax>
+          <list/>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="Lost" access="readOnly">
+        <description>
+          {{param|#.Result.Lost}} per window.
+        </description>
+        <syntax>
+          <list/>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="Errors" access="readOnly">
+        <description>
+          {{param|#.Result.Errors}} per window.
+        </description>
+        <syntax>
+          <list/>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="AverageRTT" access="readOnly">
+        <description>
+          {{param|#.Result.AverageRTT}} per window, in {{units}}.
+        </description>
+        <syntax>
+          <list/>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="P95RTT" access="readOnly">
+        <description>
+          {{param|#.Result.P95RTT}} per window, in {{units}}.
+        </description>
+        <syntax>
+          <list/>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="MaximumRTT" access="readOnly">
+        <description>
+          {{param|#.Result.MaximumRTT}} per window, in {{units}}.
+        </description>
+        <syntax>
+          <list/>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+      <parameter name="Jitter" access="readOnly">
+        <description>
+          {{param|#.Result.Jitter}} per window, in {{units}}.
+        </description>
+        <syntax>
+          <list/>
+          <unsignedInt>
+            <units value="microseconds"/>
+          </unsignedInt>
+        </syntax>
+      </parameter>
+    </object>
+
+    <object name="X_ISPX-CO_Reflex.Collector." access="readOnly"
+        minEntries="1" maxEntries="1">
+      <description>
+        HTTP push of each window as TR-181 Bulk Data JSON (NameValuePair
+        encoding) with this model's parameter names. After an outage every
+        window still in the history is sent, oldest first, several to a
+        request.
+      </description>
+
+      <parameter name="Enable" access="readWrite">
+        <description>
+          Enables or disables the push.
+        </description>
+        <syntax>
+          <boolean/>
+          <default type="factory" value="false"/>
+        </syntax>
+      </parameter>
+      <parameter name="URL" access="readWrite">
+        <description>
+          Collector URL. HTTP MUST be supported; HTTPS in builds that carry
+          TLS. IPv6 literals are bracketed.
+        </description>
+        <syntax>
+          <dataType ref="URL"/>
+          <default type="factory" value=""/>
+        </syntax>
+      </parameter>
+      <parameter name="Token" access="readWrite">
+        <description>
+          Bearer token sent to the collector.
+        </description>
+        <syntax hidden="true">
+          <string>
+            <size maxLength="256"/>
+          </string>
+          <default type="factory" value=""/>
+        </syntax>
+      </parameter>
+      <parameter name="Status" access="readOnly">
+        <description>
+          State of the push.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Disabled"/>
+            <enumeration value="Delivering"/>
+            <enumeration value="Error_Unreachable"/>
+            <enumeration value="Error_Rejected"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="LastDelivery" access="readOnly">
+        <description>
+          When a window was last accepted by the collector.
+        </description>
+        <syntax>
+          <dateTime/>
+        </syntax>
+      </parameter>
+      <parameter name="PendingWindows" access="readOnly">
+        <description>
+          Windows held for the collector.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="DroppedWindows" access="readOnly">
+        <description>
+          Windows that left the history undelivered since the agent
+          started.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+    </object>
+  </component>
+
+  <model name="X_ISPX-CO_Device:2.21" base="Device:2.21">
+    <component path="Device." ref="Reflex"/>
+  </model>
+</dm:document>

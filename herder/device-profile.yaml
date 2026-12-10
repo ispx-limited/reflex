@@ -1,0 +1,21 @@
+# reflex's tab on the device page, for gateways tagged as running it.
+# An overlay, so it is added to whatever page the gateway binds to,
+# beside any other app's tab.
+apiVersion: deviceprofiles.herder.io/v1alpha1
+kind: DeviceProfile
+metadata:
+  name: reflex-ui
+spec:
+  priority: 20
+  overlay: true
+  deviceSelector:
+    matchExpressions:
+      - key: "tag:app:reflex"
+        operator: Exists
+  sections:
+    - key: reflex
+      title: reflex
+      icon: activity
+      component: module
+      config:
+        module: reflex
