@@ -152,13 +152,31 @@ docker build --target binaries -o out .     # static musl binaries per architect
 docker buildx build --platform linux/arm/v7,linux/arm64,linux/amd64 -t reflex .
 ```
 
-## Packages
+## Releases
 
-The OCI image above is what a gateway with an OCI-capable execution
-environment installs (OpenWrt, prplOS, Docker). A gateway whose software
-module management takes another package format needs the static binary
-for its architecture, a configuration file and a start script wrapped in
-that format; nothing in the binary is specific to a platform.
+Each release publishes, from this repository's release workflow:
+
+- Static binaries for armv7, aarch64 and x86_64, with `SHA256SUMS`, on
+  the GitHub release. Each carries a build provenance attestation:
+  `gh attestation verify reflex-aarch64-unknown-linux-musl --repo ispx-limited/reflex`.
+- An OCI image for the same three architectures at
+  `ghcr.io/ispx-limited/reflex:<version>`, signed with cosign's keyless
+  signing. The release's `image.txt` gives the digest:
+
+  ```bash
+  cosign verify ghcr.io/ispx-limited/reflex@sha256:<digest> \
+    --certificate-identity-regexp '^https://github.com/ispx-limited/reflex/' \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+  ```
+
+No gateway we know of checks these at install. They are for whoever
+serves the package to the gateway to check first.
+
+The image is what a gateway with an OCI-capable execution environment
+installs (OpenWrt, prplOS, Docker). A gateway whose software module
+management takes another package format needs the static binary for its
+architecture, a configuration file and a start script wrapped in that
+format; nothing in the binary is specific to a platform.
 
 ## Herder
 
