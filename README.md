@@ -192,7 +192,7 @@ Herder, the ispx ACS, on USP gateways. reflex does not depend on it.
 
 `compatibility.yaml` holds one record per firmware build, and `app.yaml`
 says what the agent needs from a gateway. Both are read by the
-[broadbandhub](https://github.com/broadbandhub/index) catalogue, where
+[cpecontainers](https://github.com/cpecontainers/index) catalogue, where
 reflex is listed.
 
 ## Limitations

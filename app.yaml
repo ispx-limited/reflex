@@ -1,6 +1,6 @@
 # What reflex is, what it ships and what it needs from a gateway, for
-# the broadbandhub catalogue (https://github.com/broadbandhub/index).
-apiVersion: broadbandhub.io/v1alpha1
+# the cpecontainers catalogue (https://github.com/cpecontainers/index).
+apiVersion: cpecontainers.io/v1alpha1
 kind: Application
 metadata:
   name: reflex
