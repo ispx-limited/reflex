@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/ispx-limited/reflex/compare/v0.2.2...v0.2.3) (2026-12-12)
+
+
+### Fixed
+
+* name the ICMP socket requirement as the catalogue's vocabulary does ([#10](https://github.com/ispx-limited/reflex/issues/10)) ([c58c3ed](https://github.com/ispx-limited/reflex/commit/c58c3edeb4514457a86a0c8b3877c067abf9a2ae))
+
 ## [0.2.2](https://github.com/ispx-limited/reflex/compare/v0.2.1...v0.2.2) (2026-12-12)
 
 

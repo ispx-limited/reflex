@@ -1,6 +1,6 @@
 [package]
 name = "reflex"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2021"
 license = "Apache-2.0"
 description = "Embedded CPE QoE agent: latency, loss and DNS probes reported over USP or HTTP"
