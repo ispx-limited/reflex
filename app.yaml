@@ -38,7 +38,7 @@ spec:
     - feature: resolver
       level: optional
       without: The default gateway is used as the resolver.
-    - feature: ping-socket-or-net-raw
+    - feature: ping-socket
       level: optional
       without: ICMP targets report that they are not permitted. TCP, DNS and HTTP targets measure.
     - feature: wan-egress-icmp
