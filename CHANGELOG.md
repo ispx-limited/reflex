@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/ispx-limited/reflex/compare/v0.2.0...v0.2.1) (2026-12-12)
+
+
+### Fixed
+
+* tag each architecture's image by itself, for pullers that cannot read an index ([#6](https://github.com/ispx-limited/reflex/issues/6)) ([b7f7fe2](https://github.com/ispx-limited/reflex/commit/b7f7fe20d1300fd3927490f10cce01faf2e8863d))
+
 ## [0.2.0](https://github.com/ispx-limited/reflex/compare/v0.1.0...v0.2.0) (2026-12-12)
 
 
