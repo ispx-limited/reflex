@@ -1,0 +1,46 @@
+# Where reflex has been run, one record per firmware build.
+# The broadbandhub catalogue reads this file from the default branch.
+apiVersion: broadbandhub.io/v1alpha1
+kind: CompatibilityRecords
+records:
+  - appVersion: 0.1.0
+    date: 2026-12-10
+    firmware:
+      name: prplOS
+      version: 5.2.1
+      build: r0+32319-24d86c7a82
+      architecture: x86-64
+      target: emulated
+    executionEnvironment: generic (lxc:5.0.3)
+    evidence:
+      tier: reproduced
+      harness: https://github.com/ispx-limited/cpe-labs
+    result: pass
+    measured:
+      # Resident memory, read to the nearest kilobyte.
+      memoryBytes: 1336000
+    checks:
+      - name: install
+        result: pass
+        note: Installed by InstallDU(), with HostObject for the Broker's sockets and NetworkConfig Lan and Wan.
+      - name: usp-broker
+        result: pass
+        note: Registered its object. A Set of WindowSeconds and of the collector applied at the next window and was kept across a reboot.
+      - name: resolver
+        result: pass
+        note: The DNS target answered 12 of 12 a window.
+      - name: wan-egress-tcp
+        result: pass
+        note: The TCP target answered 12 of 12 a window. Without Wan in NetworkConfig it answered none.
+      - name: wan-egress-http
+        result: pass
+        note: A report a window at a receiver outside the gateway.
+      - name: ping-socket-or-net-raw
+        result: unavailable
+        note: The container is unprivileged, so ICMP targets reported that they are not permitted.
+      - name: reboot
+        result: pass
+        note: Reporting again 59 seconds after a reboot, with nothing done by hand.
+      - name: uninstall
+        result: pass
+        note: No report in the 140 seconds after Uninstall(), and no process.

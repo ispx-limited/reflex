@@ -1,0 +1,49 @@
+# What reflex is, what it ships and what it needs from a gateway, for
+# the broadbandhub catalogue (https://github.com/broadbandhub/index).
+apiVersion: broadbandhub.io/v1alpha1
+kind: Application
+metadata:
+  name: reflex
+  displayName: reflex
+  license: Apache-2.0
+  description: A quality-of-experience agent. It probes latency, loss and DNS from the gateway over IPv4 and IPv6 and reports per window, as a USP Service or over HTTP.
+spec:
+  capability:
+    category: diagnostics
+    # Where it measures from depends on the network the runtime gives
+    # the container, so each report says.
+    observationPoint: reported
+    settings: usp-or-file
+    output: [usp-parameters, usp-event, http-post, stdout-json]
+  implementations:
+    - execution: container
+      language: rust
+      linkage: static-musl
+      platforms: [linux/arm/v7, linux/arm64, linux/amd64]
+  footprint:
+    # Declared limits. Measured values belong in compatibility records.
+    binaryBytesMax: 3000000
+    memoryBytesMax: 10485760
+    processes: 1
+    persistentWrites: configuration-only
+  requires:
+    - feature: network
+      level: required
+    - feature: usp-broker
+      level: optional
+      without: Settings and on-demand tests wait for the agent to ask its collector, and it needs a collector and a credential of its own.
+    - feature: wan-egress-http
+      level: optional
+      without: Nothing is delivered to a collector. With a USP Broker the results are still readable there.
+    - feature: resolver
+      level: optional
+      without: The default gateway is used as the resolver.
+    - feature: ping-socket-or-net-raw
+      level: optional
+      without: ICMP targets report that they are not permitted. TCP, DNS and HTTP targets measure.
+    - feature: wan-egress-icmp
+      level: optional
+      without: ICMP targets do not measure.
+    - feature: wan-egress-udp
+      level: optional
+      without: STAMP targets and path traces do not measure.
