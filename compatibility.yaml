@@ -35,7 +35,7 @@ records:
       - name: wan-egress-http
         result: pass
         note: A report a window at a receiver outside the gateway.
-      - name: ping-socket-or-net-raw
+      - name: ping-socket
         result: unavailable
         note: The container is unprivileged, so ICMP targets reported that they are not permitted.
       - name: reboot
