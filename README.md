@@ -183,6 +183,13 @@ format; nothing in the binary is specific to a platform.
 [`herder/`](herder/) holds configuration for running reflex under
 Herder, the ispx ACS, on USP gateways. reflex does not depend on it.
 
+## Where it has run
+
+`compatibility.yaml` holds one record per firmware build, and `app.yaml`
+says what the agent needs from a gateway. Both are read by the
+[broadbandhub](https://github.com/broadbandhub/index) catalogue, where
+reflex is listed.
+
 ## Limitations
 
 - Measures the line from the gateway: latency, loss, DNS, HTTP and the
