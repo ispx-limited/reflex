@@ -169,6 +169,11 @@ Each release publishes, from this repository's release workflow:
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
   ```
 
+Each architecture's image is also tagged by itself, `<version>-amd64`,
+`<version>-arm64` and `<version>-armv7`, and signed. prplOS 5.2.1 cannot
+pull the multi-architecture tag and needs one of these.
+`images-by-architecture.txt` on the release lists them by digest.
+
 No gateway we know of checks these at install. They are for whoever
 serves the package to the gateway to check first.
 
