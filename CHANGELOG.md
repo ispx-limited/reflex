@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/ispx-limited/reflex/compare/v0.2.1...v0.2.2) (2026-12-12)
+
+
+### Fixed
+
+* the catalogue manifest names cpecontainers.io ([#8](https://github.com/ispx-limited/reflex/issues/8)) ([11d44cc](https://github.com/ispx-limited/reflex/commit/11d44cca132c6167b87d18638e1bd85010b014ba))
+
 ## [0.2.1](https://github.com/ispx-limited/reflex/compare/v0.2.0...v0.2.1) (2026-12-12)
 
 
