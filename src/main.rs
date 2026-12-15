@@ -315,16 +315,21 @@ fn sleep_or_stop(window: Duration) -> bool {
     }
 }
 
-/// The pack to collect with: the configuration file's pack directory,
-/// else the one compiled into the build, else none. Its collection runs on
-/// its own thread; the window loop takes its values when a window closes.
-fn start_pack(dir: &str) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner::Runner>>> {
-    let loaded = if dir.is_empty() {
-        pack::embedded::pack()?
+/// The packs to collect with, merged into one: the directories the
+/// configuration file names, comma separated, else those compiled into
+/// the build. Their collection runs on its own thread; the window loop
+/// takes their values when a window closes.
+fn start_pack(dirs: &str) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner::Runner>>> {
+    let packs: Result<Vec<_>, String> = if dirs.trim().is_empty() {
+        pack::embedded::packs().into_iter().collect()
     } else {
-        pack::runner::Pack::load(dir)
+        dirs.split(',')
+            .map(str::trim)
+            .filter(|d| !d.is_empty())
+            .map(pack::runner::Pack::load)
+            .collect()
     };
-    match loaded {
+    match packs.and_then(pack::runner::Pack::merge) {
         Ok(p) => {
             eprintln!(
                 "reflex: pack {} with {} templates",

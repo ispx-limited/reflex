@@ -76,22 +76,39 @@ impl Closed {
     /// the history's byte budget: its target summaries and the pack's
     /// readings, which are most of it in a busy home.
     pub fn approx_bytes(&self) -> usize {
+        // What the allocator takes for n bytes: rounded up to 16 plus a
+        // header. Without it a busy home's windows were counted at about
+        // two thirds of what they cost on a 32-bit gateway, so the budget
+        // held half again as much as it says.
+        fn heap(n: usize) -> usize {
+            if n == 0 {
+                0
+            } else {
+                (n + 16 + 15) & !15
+            }
+        }
         fn value(v: &Value) -> usize {
-            std::mem::size_of::<Value>()
-                + match v {
-                    Value::String(s) => s.capacity(),
-                    Value::Array(a) => a.iter().map(value).sum(),
-                    Value::Object(o) => o.iter().map(|(k, v)| k.capacity() + value(v)).sum(),
-                    _ => 0,
+            match v {
+                Value::String(s) => heap(s.capacity()),
+                Value::Array(a) => {
+                    heap(a.capacity() * std::mem::size_of::<Value>())
+                        + a.iter().map(value).sum::<usize>()
                 }
+                Value::Object(o) => o
+                    .iter()
+                    .map(|(k, v)| heap(k.capacity()) + std::mem::size_of::<Value>() + value(v))
+                    .sum(),
+                _ => 0,
+            }
         }
         let pack: usize = self.pack.as_ref().map_or(0, |p| {
-            p.iter()
-                .map(|(k, v)| std::mem::size_of::<String>() + k.capacity() + value(v))
-                .sum()
+            heap(p.capacity() * std::mem::size_of::<(String, Value)>())
+                + p.iter()
+                    .map(|(k, v)| heap(k.capacity()) + value(v))
+                    .sum::<usize>()
         });
-        std::mem::size_of::<Closed>()
-            + self.targets.len() * std::mem::size_of::<(State, Summary)>()
+        heap(std::mem::size_of::<Closed>())
+            + heap(self.targets.len() * std::mem::size_of::<(State, Summary)>())
             + pack
     }
 
