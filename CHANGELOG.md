@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/ispx-limited/reflex/compare/v0.2.3...v0.5.0) (2026-12-15)
+
+
+### Added
+
+* packs turn a gateway's command output into data, with a pack for Broadcom radios ([03e4b67](https://github.com/ispx-limited/reflex/commit/03e4b672f151f1fc5a29daf1e79eb0b8f1024e12))
+
 ## [0.2.3](https://github.com/ispx-limited/reflex/compare/v0.2.2...v0.2.3) (2026-12-12)
 
 
