@@ -1,0 +1,90 @@
+# Radios, by the RADIO each line ran for.
+bulkdata WiFi.Radio.{RADIO}.Name chanim.RADIO
+bulkdata WiFi.Radio.{RADIO}.Chanspec chanim.chanspec
+bulkdata WiFi.Radio.{RADIO}.Busy chanim.busy
+bulkdata WiFi.Radio.{RADIO}.Idle chanim.idle
+bulkdata WiFi.Radio.{RADIO}.Tx chanim.tx
+bulkdata WiFi.Radio.{RADIO}.InBSS chanim.inbss
+bulkdata WiFi.Radio.{RADIO}.OBSS chanim.obss
+bulkdata WiFi.Radio.{RADIO}.NoCategory chanim.nocat
+bulkdata WiFi.Radio.{RADIO}.Glitch chanim.glitch
+bulkdata WiFi.Radio.{RADIO}.BadPLCP chanim.badplcp
+bulkdata WiFi.Radio.{RADIO}.NoPacket chanim.nopkt
+bulkdata WiFi.Radio.{RADIO}.Doze chanim.doze
+bulkdata WiFi.Radio.{RADIO}.TXOP chanim.txop
+bulkdata WiFi.Radio.{RADIO}.GoodTx chanim.goodtx
+bulkdata WiFi.Radio.{RADIO}.BadTx chanim.badtx
+bulkdata WiFi.Radio.{RADIO}.Noise chanim.noise_dbm
+bulkdata WiFi.Radio.{RADIO}.DFSState dfs.state
+bulkdata WiFi.Radio.{RADIO}.Temperature record.temp_c
+bulkdata WiFi.Radio.{RADIO}.TxChains record.tx_chains
+bulkdata WiFi.Radio.{RADIO}.RxChains record.rx_chains
+# The driver's counters, since the radio last reset: a collector draws
+# them as rates.
+bulkdata WiFi.Radio.{RADIO}.Resets record.resets
+bulkdata WiFi.Radio.{RADIO}.FramesSent record.tx_frames
+bulkdata WiFi.Radio.{RADIO}.BytesSent record.tx_bytes
+bulkdata WiFi.Radio.{RADIO}.Retransmissions record.tx_retrans
+bulkdata WiFi.Radio.{RADIO}.TxFailures record.tx_fail
+bulkdata WiFi.Radio.{RADIO}.TxErrors record.tx_errors
+bulkdata WiFi.Radio.{RADIO}.FramesReceived record.rx_frames
+bulkdata WiFi.Radio.{RADIO}.BytesReceived record.rx_bytes
+bulkdata WiFi.Radio.{RADIO}.RxErrors record.rx_errors
+bulkdata WiFi.Radio.{RADIO}.RxCRCErrors record.rx_crc
+bulkdata WiFi.Radio.{RADIO}.DeauthsSent record.tx_deauth
+bulkdata WiFi.Radio.{RADIO}.DeauthsReceived record.rx_deauth
+bulkdata WiFi.Radio.{RADIO}.DisassocsSent record.tx_disassoc
+bulkdata WiFi.Radio.{RADIO}.DisassocsReceived record.rx_disassoc
+bulkdata WiFi.Radio.{RADIO}.TxPER record.tx_per
+bulkdata WiFi.Radio.{RADIO}.DFSChanspec dfs.chanspec
+
+# Networks, by interface: what each is for, so a collector can tell an
+# extender on a backhaul network from a client.
+bulkdata WiFi.BSS.{BSS}.Name record.BSS
+bulkdata WiFi.BSS.{BSS}.SSID record.ssid
+bulkdata WiFi.BSS.{BSS}.MultiAP record.map
+bulkdata WiFi.BSS.{BSS}.Role record.role
+
+# Clients, by MAC, whichever command saw them.
+bulkdata WiFi.Station.{mac}.MACAddress station.mac
+bulkdata WiFi.Station.{mac}.Active present
+bulkdata WiFi.Station.{mac}.Interface station.BSS
+bulkdata WiFi.Station.{mac}.Chanspec station.chanspec
+bulkdata WiFi.Station.{mac}.SignalStrength station.signal_dbm
+bulkdata WiFi.Station.{mac}.Noise station.noise_dbm
+bulkdata WiFi.Station.{mac}.RSSIPerAntenna station.rssi_per_antenna
+bulkdata WiFi.Station.{mac}.IdleSeconds station.idle_s
+bulkdata WiFi.Station.{mac}.ConnectedSeconds station.connected_s
+bulkdata WiFi.Station.{mac}.Auth station.auth
+bulkdata WiFi.Station.{mac}.Mode station.mode
+bulkdata WiFi.Station.{mac}.TxMCS station.mcs
+bulkdata WiFi.Station.{mac}.TxNSS station.nss
+bulkdata WiFi.Station.{mac}.Bandwidth station.bandwidth_mhz
+bulkdata WiFi.Station.{mac}.MaxRate station.max_rate_mbps
+bulkdata WiFi.Station.{mac}.TxRate station.tx_rate_kbps
+bulkdata WiFi.Station.{mac}.RxRate station.rx_rate_kbps
+bulkdata WiFi.Station.{mac}.BytesSent station.tx_bytes
+bulkdata WiFi.Station.{mac}.BytesReceived station.rx_bytes
+bulkdata WiFi.Station.{mac}.PacketsSent station.tx_packets
+bulkdata WiFi.Station.{mac}.PacketsReceived station.rx_packets
+bulkdata WiFi.Station.{mac}.TxFailures station.tx_failures
+bulkdata WiFi.Station.{mac}.Retries station.retries
+bulkdata WiFi.Station.{mac}.RetriesExhausted station.retries_exhausted
+bulkdata WiFi.Station.{mac}.RxRetried station.rx_retried
+bulkdata WiFi.Station.{mac}.Bands station.bands
+bulkdata WiFi.Station.{mac}.Capabilities station.caps
+bulkdata WiFi.Station.{mac}.VendorOUIs station.vendor_ouis
+bulkdata WiFi.Station.{mac}.AirtimeUse airtime.air_use
+bulkdata WiFi.Station.{mac}.DataUse airtime.data_use
+bulkdata WiFi.Station.{mac}.AirtimeRetries airtime.retries
+bulkdata WiFi.Station.{mac}.PHYRate airtime.phy_mbps
+bulkdata WiFi.Station.{mac}.Disassociations disassociations.disassociations
+
+# The channel daemon's history: one instance per change, by its time.
+bulkdata WiFi.ChannelChange.{at}.Radio channel_change.RADIO
+bulkdata WiFi.ChannelChange.{at}.Time channel_change.at
+bulkdata WiFi.ChannelChange.{at}.Chanspec channel_change.chanspec
+bulkdata WiFi.ChannelChange.{at}.Trigger channel_change.trigger
+bulkdata WiFi.ChannelChange.{at}.BackgroundNoise channel_change.bg_noise_dbm
+
+json all

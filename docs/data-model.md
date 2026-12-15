@@ -100,6 +100,15 @@ Output:
 | `Status` | string | `Complete`, `Lost`, `Error_CannotResolveHostName`, `Error_NotPermitted`, `Error_Other` | - | Outcome of the probe. `Lost` means no answer within the target's timeout. |
 | `RTT` | unsignedInt | microseconds | - | Round trip in microseconds. |
 
+## `Device.X_ISPX-CO_Reflex.Identity.`
+
+Which gateway this is, for a collector that has no ACS to ask. Reported with every window.
+
+| Parameter | Type | Units, values | Access | Default | Description |
+|---|---|---|---|---|---|
+| `SerialNumber` | string(64) | - | R | - | The gateway's serial number, as whatever installed the agent wrote it into the agent's configuration file; empty when nothing did. Not settable by a Controller. |
+| `MACAddress` | MACAddress | - | R | - | MAC address of `#.Vantage.IPv4Interface`. Where the agent shares the gateway's network this is the gateway's WAN MAC address. |
+
 ## `Device.X_ISPX-CO_Reflex.Vantage.`
 
 Where the agent measures from, found at start and refreshed every window. Execution environments attach an app on the gateway's WAN, behind its NAT or in a network of their own, and grant different permissions; results are read against this object.
@@ -221,3 +230,16 @@ HTTP push of each window as TR-181 Bulk Data JSON (NameValuePair encoding) with 
 | `LastDelivery` | dateTime | - | R | - | When a window was last accepted by the collector. |
 | `PendingWindows` | unsignedInt | - | R | - | Windows held for the collector. |
 | `DroppedWindows` | unsignedInt | - | R | - | Windows that left the history undelivered since the agent started. |
+
+## `Device.X_ISPX-CO_Reflex.Pack.`
+
+The pack the agent collects with (docs/packs.md): a recipe of commands, files and logs read on their own intervals, templates that turn their output into records, and the named values those become. The values are the pack's own and are reported beside this model's; this object says how the collection itself went. Present only when the agent has a pack.
+
+| Parameter | Type | Units, values | Access | Default | Description |
+|---|---|---|---|---|---|
+| `Name` | string(64) | - | R | - | The pack's name, for example broadcom-wl. |
+| `Status` | string | `Collecting`, `Error_Recipe`, `Error_NothingToCollect`, `Error_Partial` | R | - | Collecting, or why not. |
+| `Items` | unsignedInt | - | R | - | Collection items after the recipe's variables were expanded. |
+| `ItemsFailed` | unsignedInt | - | R | - | Items whose last command failed or whose file could not be read. |
+| `FailedItems` | list of string | - | R | - | The items that failed, each as its ID and why, such as ''acs.wl0:NotFound''. Why is one of ''NotFound'' (the program is not on the gateway), ''Exit'' (it ended with an error), ''Timeout'' (it was stopped at its time limit) or ''Unreadable'' (the file could not be read). |
+| `CollectMS` | unsignedInt | - | R | - | Milliseconds spent collecting during the window. |

@@ -15,6 +15,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY src src
+COPY packs packs
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     set -e; mkdir -p /out; \
@@ -22,6 +23,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
       cargo zigbuild --locked --release --target "$t"; \
       cp "target/$t/release/reflex" "/out/reflex-$t"; \
     done; \
+    t=armv7-unknown-linux-musleabihf; \
+    cargo zigbuild --locked --release --target "$t" --no-default-features --features pack-broadcom-wl; \
+    cp "target/$t/release/reflex" "/out/reflex-$t-broadcom-wl"; \
     ls -l /out
 
 FROM scratch AS binaries

@@ -1,0 +1,57 @@
+[VER 8] STA 02:00:00:00:00:31:
+         chanspec 11 (0x100b)
+         aid:17 
+         rateset [ 1 2 5.5 6 9 11 12 18 24 36 48 54 ]
+         idle 2 seconds
+         in network 63195 seconds
+         state: AUTHENTICATED ASSOCIATED AUTHORIZED
+         connection: SECURED
+         auth: WPA2-PSK
+         crypto: AES_CCM
+         flags 0x1e03a: WME N_CAP AMPDU AMSDU
+         flags2 0x0:
+         HT caps 0x9ad: LDPC  SGI20 STBC-Tx STBC-Rx
+         tx total pkts: 395380
+         tx total bytes: 195577182
+         tx ucast pkts: 221928
+         tx ucast bytes: 147778044
+         tx mcast/bcast pkts: 173452
+         tx mcast/bcast bytes: 47799138
+         tx failures: 0
+         rx data pkts: 211509
+         rx data bytes: 112034319
+         rx data dur: 0
+         rx ucast pkts: 200611
+         rx ucast bytes: 110253805
+         rx mcast/bcast pkts: 10898
+         rx mcast/bcast bytes: 1780514
+         rate of last tx pkt: 144444 kbps - 43333 kbps
+         rate of last rx pkt: 130000 kbps
+         median tx rate: 0 kbps
+         median rx rate: 0 kbps
+         rx decrypt succeeds: 207063
+         rx decrypt failures: 1
+         tx data pkts retried: 0
+         per antenna rssi of last rx data frame: -50 -63 0 0
+         per antenna average rssi of rx data frames: -50 -57 0 0
+         per antenna noise floor: -95 -96 0 0
+         tx total pkts sent: 223685
+         tx pkts retries: 1151
+         tx pkts retry exhausted: 0
+         rx total pkts retried: 647
+         tx acked pkts: 223685
+MCS SET : [ 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 ]
+smoothed rssi: -50
+tx nrate
+mcs index 15 stf mode 3 auto
+rx nrate
+mcs index 15 stf mode 3 auto
+wnm
+0x1:  BSS-Transition
+VENDOR OUI VALUE[0] 00:50:F2 
+VENDOR OUI VALUE[1] 00:0C:E7 
+link bandwidth = 20 MHZ 
+Max Rate = 144 Mbps
+RRM capability = 0x2007b  Link_Measurement Neighbor_Report Repeated_Measurement Beacon_Passive Beacon_Active Beacon_Table RM_MIB
+Frequency Bands Supported: 2.4G 
+eml capabilities : 0x0

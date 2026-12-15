@@ -205,7 +205,7 @@ pub fn instances(agent: &Agent, requested: &str) -> Result<Vec<Instance>, u32> {
     {
         return Err(ERR_INVALID_PATH);
     }
-    Ok(agent
+    let mut found: Vec<Instance> = agent
         .config
         .target
         .iter()
@@ -216,8 +216,9 @@ pub fn instances(agent: &Agent, requested: &str) -> Result<Vec<Instance>, u32> {
                 vec![("Alias".to_string(), t.alias.clone())],
             )
         })
-        .filter(|(p, _)| matches(requested, p))
-        .collect())
+        .collect();
+    found.retain(|(p, _)| matches(requested, p));
+    Ok(found)
 }
 
 /// The model's objects under `requested`, for GetSupportedDM, parents

@@ -1,0 +1,3 @@
+version: 1, num_sub_status: 2
+@0: state: In-Service Monitoring(ISM), time elapsed: 3150ms, chanspec: 104/80 (0xE16A), chanspec last cleared: 104/80 (0xE16A), sub type: 0x00
+@1: state: IDLE, time elapsed: 0ms, chanspec: none, chanspec last cleared: 52/80 (0xE03A), sub type: 0x01

@@ -1,0 +1,36 @@
+counters_version 30
+datalen 1340
+Slice_index: 0
+reinitreason_counts: 
+reinit 0 reset 13 pciereset 0 cfgrestore 0 dma_hang 0 ampdu_wds 0 
+txframe 8830149 txbyte 987866688 txretrans 883603 txlost 0 txfail 28 txchanrej 0 
+txdatamcast 0 txdatabcast 0 
+tbtt 1163012 p2p_tbtt 0 p2p_tbtt_miss 0 
+rxframe 4201910 rxbyte 984329233 rxerror 0 
+txdropped 0 txprshort 0 txdmawar 0 txnobuf 18 txnoassoc 447532 txchit 8422289 txcmiss 32439 
+txserr 681 txphyerr 0 txphycrs 0 txerror 447748 txexptime 12 
+d11_txfrag 8838145 d11_txmulti 367243 d11_txbcast 0 d11_txretry 0 d11_txretrie 0 
+d11_txrts 1716664 d11_txnocts 37574 d11_txnoack 0 d11_txfrmsnt 8845822 
+rxdropped 0 rxcrc 979830 rxnobuf 0 rxnondata 0 rxbadds 0 rxbadcm 0 rxdup 8407 rxfragerr 0 
+rxrunt 0 rxgiant 0 rxnoscb 0 rxbadproto 29 rxbadsrcmac 0 rxrtry 15410 
+d11_rxfrag 2606532 d11_rxmulti 18543 d11_rxbcast 0 d11_rxundec 31 
+rxctl 1567414 rxbadda 0 rxfilter 6 rxuflo: 0 0 0 0 0 0 
+
+tkipmicfaill 0 tkipicverr 0 tkipcntrmsr 0 
+tkipreplay 0 ccmpfmterr 0 ccmpreplay 3 
+ccmpundec 0 fourwayfail 0 wepundec 16 
+wepicverr 0 decsuccess 3333270 rxundec 31 
+
+txbar 251 txpspoll 0 rxbar 888 rxpspoll 62 
+txnull 0 txqosnull 5362 rxnull 129071 rxqosnull 46457 
+txassocreq 0 txreassocreq 0 txdisassoc 0 txassocrsp 28 txreassocrsp 19 
+txauth 72 txdeauth 32 txprobereq 583 txprobersp 8999 txaction 1109 
+rxassocreq 28 rxreassocreq 19 rxdisassoc 8 rxassocrsp 0 rxreassocrsp 0 
+rxauth 72 rxauth_req_ignored 50 rxauth_req_denied 0 rxdeauth 1 rxprobereq 51609 rxprobersp 27079 rxaction 1025 
+txallfrm 11232143 txbcnfrm 1744328 txrtsfrm 1754238 txctsfrm 3292021 txackfrm 176795 txback 1563812 txdnlfrm 0 
+txampdu 1794829 txmpdu 9337152 txucast 1816737 rxrsptmout 138012 txinrtstxop 1714430 txrtsfail 0 
+txper_ucastdt 5.4% txper_rts 2.2%
+txfunfl: 0 0 0 0 0 0 txtplunfl: 0 txphyerror 0 
+
+rxstrt 35888035 rxbadplcp 274859 rxcrsglitch 486373 rxtoolate 288031 rxnodelim 7705061 
+rxbadfcs 979830 rxfrmtoolong 36471 rxfrmtooshrt 29347 rxanyerr 0 

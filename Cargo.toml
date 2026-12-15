@@ -20,6 +20,9 @@ webpki-roots = { version = "1", optional = true }
 [features]
 default = ["tls"]
 tls = ["dep:rustls", "dep:webpki-roots"]
+# A pack compiled into the binary (docs/packs.md): the build can run that
+# pack without a pack directory in its configuration file.
+pack-broadcom-wl = []
 
 # Size first: the smallest target leaves about 7 MB of disk and 14 MB of
 # memory for the whole application.

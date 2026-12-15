@@ -25,7 +25,7 @@ TYPES = {
     "unsignedLong": 10,
 }
 # The named data types this model uses are all strings underneath.
-DATATYPES = {"Alias": "string", "IPAddress": "string", "URL": "string", "UUID": "string"}
+DATATYPES = {"Alias": "string", "IPAddress": "string", "MACAddress": "string", "URL": "string", "UUID": "string"}
 
 
 def ptype(p):

@@ -1,0 +1,118 @@
+[VER 8] STA 02:00:00:00:00:01:
+         chanspec 100/80 (0xe06a)
+         aid:20 
+         rateset [ 6 9 12 18 24 36 48 54 ]
+         idle 7 seconds
+         in network 7 seconds
+         state: AUTHENTICATED ASSOCIATED AUTHORIZED
+         connection: SECURED
+         auth: WPA3-SAE-PSK
+         crypto: AES_CCM
+         flags 0x51e13b: BRCM WME PS N_CAP VHT_CAP HE_CAP AMPDU AMSDU
+         flags2 0x0:
+         HT caps 0x6f: LDPC 40MHz SGI20 SGI40
+         VHT caps 0x63: LDPC SGI80 SU-BFR SU-BFE
+         HE caps 0xf639: LDPC HE-HTC SU-BFR SU&MU-BFE
+         OMI 0x12a1: 80Mhz rx=2ss tx=2ss ER_SU_DISABLE UL_MU_DISABLE 
+         tx total pkts: 26
+         tx total bytes: 1906
+         tx ucast pkts: 2
+         tx ucast bytes: 392
+         tx mcast/bcast pkts: 24
+         tx mcast/bcast bytes: 1514
+         tx failures: 0
+         rx data pkts: 5
+         rx data bytes: 474
+         rx data dur: 0
+         rx ucast pkts: 5
+         rx ucast bytes: 474
+         rx mcast/bcast pkts: 0
+         rx mcast/bcast bytes: 0
+         rate of last tx pkt: 1134230 kbps - 8120 kbps
+         rate of last rx pkt: 6000 kbps
+         median tx rate: 0 kbps
+         median rx rate: 0 kbps
+         rx decrypt succeeds: 0
+         rx decrypt failures: 0
+         tx data pkts retried: 0
+         per antenna rssi of last rx data frame: -83 -91 -86 -95
+         per antenna average rssi of rx data frames: -81 -89 -83 -92
+         per antenna noise floor: -96 -97 -96 -97
+         tx total pkts sent: 5
+         tx pkts retries: 0
+         tx pkts retry exhausted: 0
+         rx total pkts retried: 2
+         tx acked pkts: 5
+MCS SET : [ 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 ]
+VHT SET : 0x1 1x1 2x1 3x1 4x1 5x1 6x1 7x1 8x1 9x1 
+        : 0x2 1x2 2x2 3x2 4x2 5x2 6x2 7x2 8x2 9x2 
+HE SET  :
+            20/40/80 MHz:
+                NSS1 Tx: 0-11        Rx: 0-11
+                NSS2 Tx: 0-11        Rx: 0-11
+smoothed rssi: -81
+tx nrate
+he mcs 11 Nss 2 Tx Exp 2 bw80 txbf ldpc 2xLTF GI 1.6us auto
+rx nrate
+legacy rate 6 Mbps stf mode 0 auto
+wnm
+0x0:
+VENDOR OUI VALUE[0] 00:17:F2 
+VENDOR OUI VALUE[1] 00:90:4C 
+VENDOR OUI VALUE[2] 00:10:18 
+VENDOR OUI VALUE[3] 00:50:F2 
+link bandwidth = 80 MHZ 
+Max Rate = 1200 Mbps
+RRM capability = 0x0 
+Frequency Bands Supported: 5G 
+eml capabilities : 0x0
+[VER 8] STA 02:00:00:00:00:02:
+         chanspec 100/80 (0xe06a)
+         aid:22 
+         idle 0 seconds
+         in network 4747 seconds
+         state: AUTHENTICATED ASSOCIATED AUTHORIZED
+         auth: WPA3-SAE-PSK
+         flags 0x60d1e03b: BRCM WME N_CAP VHT_CAP HE_CAP AMPDU AMSDU GBL_RCLASS DTPC EHT_CAP
+         EHT caps 0xc: SU&MU-BFE
+         tx total pkts: 81547
+         tx total bytes: 111331024
+         tx failures: 10
+         rx data pkts: 60555
+         rx data bytes: 17292116
+         rate of last tx pkt: 1200950 kbps - 720580 kbps
+         rate of last rx pkt: 864700 kbps
+         per antenna average rssi of rx data frames: -66 -68 -68 -73
+         per antenna noise floor: -96 -97 -96 -97
+         tx pkts retries: 3769
+         tx pkts retry exhausted: 0
+         rx total pkts retried: 110
+smoothed rssi: -66
+tx nrate
+eht mcs 11 Nss 2 Tx Exp 2 bw80 txbf ldpc 2xLTF GI 0.8us auto
+rx nrate
+eht mcs 8 Nss 2 Tx Exp 0 bw80 ldpc 2xLTF GI 0.8us auto
+VENDOR OUI VALUE[0] 00:50:F2 
+VENDOR OUI VALUE[1] 00:0C:E7 
+link bandwidth = 80 MHZ 
+Max Rate = 1200 Mbps
+Frequency Bands Supported: 2.4G 5G 6G 
+[VER 8] STA 02:00:00:00:00:03:
+         chanspec 6 (0x1006)
+         idle 19 seconds
+         in network 11214 seconds
+         auth: WPA2-PSK
+         tx total bytes: 2494381
+         rx data bytes: 20285674
+         per antenna average rssi of rx data frames: -70 -70 0 0
+         per antenna noise floor: -96 -97 0 0
+         tx pkts retries: 1055
+         tx pkts retry exhausted: 1
+smoothed rssi: -70
+tx nrate
+mcs index 7 stf mode 1 auto
+rx nrate
+eht mcs 8 Nss 2 Tx Exp 0 bw20 ldpc 2xLTF GI 0.8us auto
+link bandwidth = 20 MHZ 
+Max Rate = 72 Mbps
+Frequency Bands Supported: 2.4G 

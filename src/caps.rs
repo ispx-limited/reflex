@@ -12,6 +12,10 @@ use std::path::Path;
 pub struct Vantage {
     /// Interface of the IPv4 default route.
     pub interface: Option<String>,
+    /// That interface's MAC address, lowercase. On an environment that
+    /// shares the gateway's network it is the gateway's WAN MAC, which
+    /// names the gateway to a collector that has no ACS to ask.
+    pub mac: Option<String>,
     /// Its IPv4 address.
     pub address: Option<Ipv4Addr>,
     /// `Public`, or `Private` when it is RFC 1918
@@ -42,6 +46,17 @@ pub struct Vantage {
     pub path_trace: &'static str,
     /// Whether the USP Broker's Controller socket is reachable.
     pub usp_broker: bool,
+}
+
+/// The MAC address of `name` from sysfs, lowercase; none for an
+/// interface without one (all zeros, as a tunnel or loopback reports).
+fn interface_mac(name: &str) -> Option<String> {
+    if name.contains('/') || name.starts_with('.') {
+        return None;
+    }
+    let raw = fs::read_to_string(format!("/sys/class/net/{name}/address")).ok()?;
+    let mac = raw.trim().to_ascii_lowercase();
+    (mac.len() == 17 && mac != "00:00:00:00:00:00").then_some(mac)
 }
 
 pub const BROKER_SOCKETS: [&str; 2] = [
@@ -114,8 +129,9 @@ pub fn discover(resolver: Option<SocketAddr>) -> Vantage {
             .and_then(|c| crate::probe::dns::system_resolver(&c))
         {
             Some(r) => (Some(r), Some("ResolvConf")),
-            // An environment sharing the gateway's own network has the
-            // gateway's DNS forwarder on this host, while its
+            // An environment sharing the gateway's own network (a
+            // container on the host's network) has the gateway's DNS
+            // forwarder on this host, while its
             // default gateway is the ISP's next hop, which answers no DNS.
             None => match local_dns() {
                 Some(r) => (Some(r), Some("Local")),
@@ -139,8 +155,10 @@ pub fn discover(resolver: Option<SocketAddr>) -> Vantage {
     };
     let icmp = icmp_method(crate::probe::icmp::Family::V4);
     let icmpv6 = icmp_method(crate::probe::icmp::Family::V6);
+    let mac = interface.as_deref().and_then(interface_mac);
     Vantage {
         interface,
+        mac,
         address,
         address_scope: address.map(scope),
         resolver,
@@ -310,5 +328,22 @@ mod tests {
         assert_eq!(scope("192.168.1.10".parse().unwrap()), "Private");
         assert_eq!(scope("100.70.1.1".parse().unwrap()), "Private");
         assert_eq!(scope("81.2.3.4".parse().unwrap()), "Public");
+    }
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::interface_mac;
+
+    #[test]
+    fn interface_mac_refuses_a_path_for_a_name() {
+        assert_eq!(interface_mac("../../etc"), None);
+        assert_eq!(interface_mac("lo/x"), None);
+    }
+
+    #[test]
+    fn loopback_has_no_mac() {
+        // Linux reports 00:00:00:00:00:00 for lo.
+        assert_eq!(interface_mac("lo"), None);
     }
 }

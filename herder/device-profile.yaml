@@ -18,4 +18,6 @@ spec:
       icon: activity
       component: module
       config:
-        module: reflex
+        tabs:
+          - { module: reflex, title: Probes }
+          - { module: reflex-wifi, title: WiFi }

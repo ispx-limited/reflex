@@ -127,7 +127,11 @@ impl Agent {
 
     /// Closes the window ending at `end`: takes every target's summary into
     /// the history and returns the events the window raises.
-    pub fn close_window(&mut self, end: u64) -> (Arc<Closed>, Vec<Notice>) {
+    pub fn close_window(
+        &mut self,
+        end: u64,
+        pack: Option<Arc<Vec<(String, serde_json::Value)>>>,
+    ) -> (Arc<Closed>, Vec<Notice>) {
         let v = caps::discover(self.configured_resolver);
         if v != *self.vantage {
             use_resolver(&v);
@@ -150,8 +154,10 @@ impl Agent {
             vantage: self.vantage.clone(),
             targets,
             collector: self.collector.clone(),
+            pack,
         });
-        self.history.push(closed.clone());
+        let size = closed.approx_bytes();
+        self.history.push(closed.clone(), size);
         (closed, notices)
     }
 
@@ -232,6 +238,7 @@ impl Agent {
             vantage: self.vantage.clone(),
             targets,
             collector: self.collector.clone(),
+            pack: last.and_then(|w| w.pack.clone()),
         }
     }
 

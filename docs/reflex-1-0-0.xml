@@ -39,6 +39,7 @@
     <dataType name="IPAddress"/>
     <dataType name="URL"/>
     <dataType name="UUID"/>
+    <dataType name="MACAddress"/>
     <model name="Device:2.21"/>
   </import>
 
@@ -492,6 +493,37 @@
           </parameter>
         </output>
       </command>
+    </object>
+
+    <object name="X_ISPX-CO_Reflex.Identity." access="readOnly"
+        minEntries="1" maxEntries="1">
+      <description>
+        Which gateway this is, for a collector that has no ACS to ask.
+        Reported with every window.
+      </description>
+
+      <parameter name="SerialNumber" access="readOnly">
+        <description>
+          The gateway's serial number, as whatever installed the agent
+          wrote it into the agent's configuration file; empty when nothing
+          did. Not settable by a Controller.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="64"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="MACAddress" access="readOnly">
+        <description>
+          MAC address of {{param|#.Vantage.IPv4Interface}}. Where the
+          agent shares the gateway's network this is the gateway's WAN
+          MAC address.
+        </description>
+        <syntax>
+          <dataType ref="MACAddress"/>
+        </syntax>
+      </parameter>
     </object>
 
     <object name="X_ISPX-CO_Reflex.Vantage." access="readOnly"
@@ -1336,6 +1368,79 @@
         <description>
           Windows that left the history undelivered since the agent
           started.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+    </object>
+
+    <object name="X_ISPX-CO_Reflex.Pack." access="readOnly"
+        minEntries="1" maxEntries="1">
+      <description>
+        The pack the agent collects with (docs/packs.md): a recipe of
+        commands, files and logs read on their own intervals, templates
+        that turn their output into records, and the named values those
+        become. The values are the pack's own and are reported beside this
+        model's; this object says how the collection itself went. Present
+        only when the agent has a pack.
+      </description>
+
+      <parameter name="Name" access="readOnly">
+        <description>
+          The pack's name, for example broadcom-wl.
+        </description>
+        <syntax>
+          <string>
+            <size maxLength="64"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="Status" access="readOnly">
+        <description>
+          Collecting, or why not.
+        </description>
+        <syntax>
+          <string>
+            <enumeration value="Collecting"/>
+            <enumeration value="Error_Recipe"/>
+            <enumeration value="Error_NothingToCollect"/>
+            <enumeration value="Error_Partial"/>
+          </string>
+        </syntax>
+      </parameter>
+      <parameter name="Items" access="readOnly">
+        <description>
+          Collection items after the recipe's variables were expanded.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="ItemsFailed" access="readOnly">
+        <description>
+          Items whose last command failed or whose file could not be read.
+        </description>
+        <syntax>
+          <unsignedInt/>
+        </syntax>
+      </parameter>
+      <parameter name="FailedItems" access="readOnly">
+        <description>
+          The items that failed, each as its ID and why, such as
+          ''acs.wl0:NotFound''. Why is one of ''NotFound'' (the program is
+          not on the gateway), ''Exit'' (it ended with an error),
+          ''Timeout'' (it was stopped at its time limit) or ''Unreadable''
+          (the file could not be read).
+        </description>
+        <syntax>
+          <list/>
+          <string/>
+        </syntax>
+      </parameter>
+      <parameter name="CollectMS" access="readOnly">
+        <description>
+          Milliseconds spent collecting during the window.
         </description>
         <syntax>
           <unsignedInt/>

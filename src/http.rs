@@ -81,7 +81,7 @@ impl Pusher {
             self.cursor = history.oldest();
         }
         while self.cursor < history.next() {
-            let batch: Vec<&(u64, T)> = history.from(self.cursor, BATCH).collect();
+            let batch: Vec<(u64, &T)> = history.from(self.cursor, BATCH).collect();
             let body = format!(
                 "{{\"Report\":[{}]}}",
                 batch
@@ -234,7 +234,7 @@ mod tests {
             "t0k".into(),
         );
         for i in 0..15 {
-            h.push(format!("{{\"w\":{i}}}"));
+            h.push(format!("{{\"w\":{i}}}"), 1);
             assert!(p.deliver(&h, 1, String::clone).1.is_err());
         }
         assert_eq!(p.pending(&h), 15);
@@ -356,7 +356,7 @@ mod tests {
         let mut h: History<String> = History::new(3);
         let mut p = Pusher::new(parse_url("http://127.0.0.1:1/").unwrap(), String::new());
         for i in 0..5 {
-            h.push(format!("{i}"));
+            h.push(format!("{i}"), 1);
         }
         let (d, r) = p.deliver(&h, 1, String::clone);
         assert!(r.is_err());
@@ -371,7 +371,7 @@ mod tests {
         let port = l.local_addr().unwrap().port();
         let srv = serve(l, 1, b"HTTP/1.1 401 Unauthorized\r\n\r\n");
         let mut h: History<String> = History::new(2);
-        h.push("{}".into());
+        h.push("{}".into(), 1);
         let mut p = Pusher::new(
             parse_url(&format!("http://127.0.0.1:{port}/in")).unwrap(),
             "wrong".into(),
@@ -390,7 +390,7 @@ mod tests {
         let port6 = l6.local_addr().unwrap().port();
         let srv = serve(l6, 1, b"HTTP/1.1 200 OK\r\n\r\n");
         let mut h: History<String> = History::new(2);
-        h.push("{}".into());
+        h.push("{}".into(), 1);
         let mut p = Pusher::new(
             parse_url(&format!("http://[::1]:{port6}/in")).unwrap(),
             String::new(),

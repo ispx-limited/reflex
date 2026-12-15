@@ -1,0 +1,79 @@
+[VER 8] STA 02:00:00:00:00:21:
+         chanspec 100/80 (0xe06a)
+         aid:19 
+         rateset [ 6 9 12 18 24 36 48 54 ]
+         idle 0 seconds
+         in network 214132 seconds
+         state: AUTHENTICATED ASSOCIATED AUTHORIZED
+         connection: SECURED
+         auth: WPA2-PSK
+         crypto: AES_CCM
+         flags 0x47d1e03b: BRCM WME N_CAP VHT_CAP HE_CAP AMPDU AMSDU GBL_RCLASS DWDS_CAP DWDS_ACTIVE MAP EHT_CAP
+         flags2 0x0:
+         HT caps 0x9ef: LDPC 40MHz SGI20 SGI40 STBC-Tx STBC-Rx
+         VHT caps 0xff: LDPC SGI80 SGI160 STBC-Tx STBC-Rx SU-BFR SU-BFE MU-BFR
+         HE caps 0xc6639: LDPC HE-HTC SU-BFR SU&MU-BFE
+         OMI 0x32a3: 80Mhz rx=4ss tx=4ss ER_SU_DISABLE UL_MU_DISABLE 
+         EHT caps 0x105: SU-BFR SU&MU-BFE
+         tx total pkts: 10245566
+         tx total bytes: 32102084668
+         tx ucast pkts: 9801075
+         tx ucast bytes: 31998463468
+         tx mcast/bcast pkts: 444491
+         tx mcast/bcast bytes: 103621200
+         tx failures: 4
+         rx data pkts: 8842310
+         rx data bytes: 3329210623
+         rx data dur: 0
+         rx ucast pkts: 8510861
+         rx ucast bytes: 3217377334
+         rx mcast/bcast pkts: 331449
+         rx mcast/bcast bytes: 111833289
+         rate of last tx pkt: 1080880 kbps - 324260 kbps
+         rate of last rx pkt: 864700 kbps
+         median tx rate: 0 kbps
+         median rx rate: 0 kbps
+         rx decrypt succeeds: 5040028
+         rx decrypt failures: 0
+         tx data pkts retried: 0
+         per antenna rssi of last rx data frame: -75 -68 -71 -77
+         per antenna average rssi of rx data frames: -74 -67 -71 -76
+         per antenna noise floor: -96 -95 -96 -98
+         tx total pkts sent: 9801526
+         tx pkts retries: 569820
+         tx pkts retry exhausted: 2
+         rx total pkts retried: 30322
+         tx acked pkts: 9801524
+MCS SET : [ 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 ]
+VHT SET : 0x1 1x1 2x1 3x1 4x1 5x1 6x1 7x1 8x1 9x1 
+        : 0x2 1x2 2x2 3x2 4x2 5x2 6x2 7x2 8x2 9x2 
+        : 0x3 1x3 2x3 3x3 4x3 5x3 6x3 7x3 8x3 9x3 
+        : 0x4 1x4 2x4 3x4 4x4 5x4 6x4 7x4 8x4 9x4 
+HE SET  :
+            20/40/80 MHz:
+                NSS1 Tx: 0-11        Rx: 0-11
+                NSS2 Tx: 0-11        Rx: 0-11
+                NSS3 Tx: 0-11        Rx: 0-11
+                NSS4 Tx: 0-11        Rx: 0-11
+EHT SET  :
+            20/40/80 MHz:
+                NSS1 Tx: 0-13        Rx: 0-13      
+                NSS2 Tx: 0-13        Rx: 0-13      
+                NSS3 Tx: 0-13        Rx: 0-13      
+                NSS4 Tx: 0-13        Rx: 0-13      
+smoothed rssi: -67
+tx nrate
+eht mcs 7 Nss 3 Tx Exp 1 bw80 txbf ldpc 2xLTF GI 0.8us auto
+rx nrate
+eht mcs 4 Nss 4 Tx Exp 0 bw80 ldpc 2xLTF GI 0.8us auto
+wnm
+0x1:  BSS-Transition
+VENDOR OUI VALUE[0] 00:90:4C 
+VENDOR OUI VALUE[1] 00:10:18 
+VENDOR OUI VALUE[2] 00:50:F2 
+VENDOR OUI VALUE[3] 50:6F:9A 
+link bandwidth = 80 MHZ 
+Max Rate = 2401 Mbps
+RRM capability = 0x32  Neighbor_Report Beacon_Passive Beacon_Active
+Frequency Bands Supported: 5G 
+eml capabilities : 0x0

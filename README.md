@@ -52,12 +52,29 @@ form, [docs/data-model.md](docs/data-model.md), is generated from it by
 
 ## History and outages
 
-The agent keeps its last `HistoryWindows` windows in memory. When the
+The agent keeps its last `HistoryWindows` windows in memory, and no more
+than 2 MB of them: a pack's readings ride in every window, so a home with
+many Wi-Fi clients keeps fewer windows rather than outgrowing its
+container. When the
 collector is unreachable it keeps them, and when the collector returns it
 sends every window it missed, oldest first, several to a POST in one Bulk
 Data `Report` array. Windows older than the history are dropped, and
 `Collector.DroppedWindows` counts them. Nothing is written to flash, so the history survives
 a collector outage but not a gateway reboot.
+
+## Packs
+
+A pack turns a command's output or a log into data, from text files: a
+recipe of what to run and how often, a template per command marking the
+values in its output, and a list of where each record goes. Supporting a
+new chipset or a new command is writing a pack, not a release. See
+[`docs/packs.md`](docs/packs.md).
+
+[`packs/broadcom-wl`](packs/broadcom-wl/) reads a Broadcom radio through
+`wl`: channel use and interference, noise, temperature, antenna chains,
+counters, each client's signal, rates and capabilities, and which clients
+are extenders on a backhaul network. `reflex pack test packs/broadcom-wl`
+checks its templates against the captured samples in `samples/`.
 
 ## Where it can measure
 
@@ -148,7 +165,7 @@ obuspa requires of any asynchronous command.
 ## Build
 
 ```bash
-docker build --target binaries -o out .     # static musl binaries per architecture
+docker build --target binaries -o out .     # static musl binaries per architecture, and an armv7 build with the broadcom-wl pack compiled in
 docker buildx build --platform linux/arm/v7,linux/arm64,linux/amd64 -t reflex .
 ```
 

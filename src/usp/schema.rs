@@ -94,6 +94,26 @@ pub const OBJECTS: &[Object] = &[
         events: &[],
     },
     Object {
+        path: "Device.X_ISPX-CO_Reflex.Identity.",
+        multi: false,
+        writable: false,
+        unique_keys: &[],
+        params: &[
+            Param {
+                name: "SerialNumber",
+                ty: 8,
+                writable: false,
+            },
+            Param {
+                name: "MACAddress",
+                ty: 8,
+                writable: false,
+            },
+        ],
+        commands: &[],
+        events: &[],
+    },
+    Object {
         path: "Device.X_ISPX-CO_Reflex.Vantage.",
         multi: false,
         writable: false,
@@ -465,6 +485,46 @@ pub const OBJECTS: &[Object] = &[
             },
             Param {
                 name: "DroppedWindows",
+                ty: 9,
+                writable: false,
+            },
+        ],
+        commands: &[],
+        events: &[],
+    },
+    Object {
+        path: "Device.X_ISPX-CO_Reflex.Pack.",
+        multi: false,
+        writable: false,
+        unique_keys: &[],
+        params: &[
+            Param {
+                name: "Name",
+                ty: 8,
+                writable: false,
+            },
+            Param {
+                name: "Status",
+                ty: 8,
+                writable: false,
+            },
+            Param {
+                name: "Items",
+                ty: 9,
+                writable: false,
+            },
+            Param {
+                name: "ItemsFailed",
+                ty: 9,
+                writable: false,
+            },
+            Param {
+                name: "FailedItems",
+                ty: 8,
+                writable: false,
+            },
+            Param {
+                name: "CollectMS",
                 ty: 9,
                 writable: false,
             },
