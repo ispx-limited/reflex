@@ -19,6 +19,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - run: cargo clippy --all-targets --locked --features pack-broadcom-wl -- -D warnings
+      - run: cargo test --locked --features pack-broadcom-wl
 
   binaries:
     runs-on: ubuntu-latest

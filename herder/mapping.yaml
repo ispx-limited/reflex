@@ -1,371 +1,348 @@
-# reflex's Target rows aliased into canonical.reflex.*, so the module,
-# scripts and the API never name the agent's vendor prefix. A mapping
-# table enumerates instances, and eight rows cover the configurations
-# reflex ships with; a gateway configured with more shows the first
-# eight on the device page, and every row is still in its parameters.
+# reflex's values aliased into canonical.reflex.*, so the module,
+# scripts and the API never name the agent's vendor prefix. One entry
+# per value: {i} stands for the target's instance, so every target the
+# agent reports is served, however many there are.
 apiVersion: mapping.herder.io/v1alpha1
 kind: MappingTable
 metadata:
   name: reflex-tr181
 spec:
   mappings:
-    - canonical: canonical.reflex.target.1.alias
+    - canonical: canonical.reflex.status
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Alias
-    - canonical: canonical.reflex.target.1.host
+      devicePath: Device.X_ISPX-CO_Reflex.Status
+    - canonical: canonical.reflex.version
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Host
-    - canonical: canonical.reflex.target.1.type
+      devicePath: Device.X_ISPX-CO_Reflex.Version
+    - canonical: canonical.reflex.vantage.resolver
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Type
-    - canonical: canonical.reflex.target.1.enable
+      devicePath: Device.X_ISPX-CO_Reflex.Vantage.Resolver
+    - canonical: canonical.reflex.vantage.icmp_method
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.Vantage.ICMPv4Method
+    - canonical: canonical.reflex.collector.status
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.Collector.Status
+    - canonical: canonical.reflex.collector.pending_windows
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.Collector.PendingWindows
+    - canonical: canonical.reflex.collector.dropped_windows
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.Collector.DroppedWindows
+    - canonical: canonical.reflex.target.{i}.alias
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Alias
+    - canonical: canonical.reflex.target.{i}.host
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Host
+    - canonical: canonical.reflex.target.{i}.type
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Type
+    - canonical: canonical.reflex.target.{i}.enable
       valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Enable
-    - canonical: canonical.reflex.target.1.status
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Enable
+    - canonical: canonical.reflex.target.{i}.status
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Status
-    - canonical: canonical.reflex.target.1.method
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Status
+    - canonical: canonical.reflex.target.{i}.method
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Method
-    - canonical: canonical.reflex.target.1.latency_threshold
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Method
+    - canonical: canonical.reflex.target.{i}.latency_threshold
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.LatencyThreshold
-    - canonical: canonical.reflex.target.1.loss_threshold
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.LatencyThreshold
+    - canonical: canonical.reflex.target.{i}.loss_threshold
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.LossThreshold
-    - canonical: canonical.reflex.target.1.p95_rtt
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.LossThreshold
+    - canonical: canonical.reflex.target.{i}.p95_rtt
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Result.P95RTT
-    - canonical: canonical.reflex.target.1.average_rtt
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.P95RTT
+    - canonical: canonical.reflex.target.{i}.average_rtt
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Result.AverageRTT
-    - canonical: canonical.reflex.target.1.jitter
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.AverageRTT
+    - canonical: canonical.reflex.target.{i}.jitter
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Result.Jitter
-    - canonical: canonical.reflex.target.1.sent
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.Jitter
+    - canonical: canonical.reflex.target.{i}.sent
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Result.Sent
-    - canonical: canonical.reflex.target.1.lost
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.Sent
+    - canonical: canonical.reflex.target.{i}.lost
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Result.Lost
-    - canonical: canonical.reflex.target.1.degraded
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.Lost
+    - canonical: canonical.reflex.target.{i}.degraded
       valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Result.Degraded
-    - canonical: canonical.reflex.target.1.window_end
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.Degraded
+    - canonical: canonical.reflex.target.{i}.window_end
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.1.Result.WindowEnd
-    - canonical: canonical.reflex.target.2.alias
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.WindowEnd
+    - canonical: canonical.reflex.target.{i}.record_type
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Alias
-    - canonical: canonical.reflex.target.2.host
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.RecordType
+    - canonical: canonical.reflex.target.{i}.query_name
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Host
-    - canonical: canonical.reflex.target.2.type
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.QueryName
+    - canonical: canonical.reflex.target.{i}.errors
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.Result.Errors
+    - canonical: canonical.reflex.target.{i}.resolved_address
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Type
-    - canonical: canonical.reflex.target.2.enable
+      devicePath: Device.X_ISPX-CO_Reflex.Target.{i}.ResolvedAddress
+    - canonical: canonical.reflex.wifi.station_count
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.StationNumberOfEntries
+    - canonical: canonical.reflex.wifi.radio.{i}.name
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Name
+    - canonical: canonical.reflex.wifi.radio.{i}.chanspec
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Chanspec
+    - canonical: canonical.reflex.wifi.radio.{i}.busy
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Busy
+    - canonical: canonical.reflex.wifi.radio.{i}.idle
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Idle
+    - canonical: canonical.reflex.wifi.radio.{i}.tx
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Tx
+    - canonical: canonical.reflex.wifi.radio.{i}.inbss
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.InBSS
+    - canonical: canonical.reflex.wifi.radio.{i}.obss
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.OBSS
+    - canonical: canonical.reflex.wifi.radio.{i}.nocat
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.NoCategory
+    - canonical: canonical.reflex.wifi.radio.{i}.glitch
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Glitch
+    - canonical: canonical.reflex.wifi.radio.{i}.badplcp
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.BadPLCP
+    - canonical: canonical.reflex.wifi.radio.{i}.noise
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Noise
+    - canonical: canonical.reflex.wifi.station.{i}.mac
+      valueType: string
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.MACAddress
+    - canonical: canonical.reflex.wifi.station.{i}.active
       valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Enable
-    - canonical: canonical.reflex.target.2.status
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Active
+    - canonical: canonical.reflex.wifi.station.{i}.interface
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Status
-    - canonical: canonical.reflex.target.2.method
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Interface
+    - canonical: canonical.reflex.wifi.station.{i}.chanspec
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Method
-    - canonical: canonical.reflex.target.2.latency_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.LatencyThreshold
-    - canonical: canonical.reflex.target.2.loss_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.LossThreshold
-    - canonical: canonical.reflex.target.2.p95_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Result.P95RTT
-    - canonical: canonical.reflex.target.2.average_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Result.AverageRTT
-    - canonical: canonical.reflex.target.2.jitter
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Result.Jitter
-    - canonical: canonical.reflex.target.2.sent
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Result.Sent
-    - canonical: canonical.reflex.target.2.lost
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Result.Lost
-    - canonical: canonical.reflex.target.2.degraded
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Result.Degraded
-    - canonical: canonical.reflex.target.2.window_end
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Chanspec
+    - canonical: canonical.reflex.wifi.station.{i}.signal
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.SignalStrength
+    - canonical: canonical.reflex.wifi.station.{i}.noise
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Noise
+    - canonical: canonical.reflex.wifi.station.{i}.rssi_per_antenna
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.2.Result.WindowEnd
-    - canonical: canonical.reflex.target.3.alias
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.RSSIPerAntenna
+    - canonical: canonical.reflex.wifi.station.{i}.idle
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.IdleSeconds
+    - canonical: canonical.reflex.wifi.station.{i}.connected
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.ConnectedSeconds
+    - canonical: canonical.reflex.wifi.station.{i}.auth
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Alias
-    - canonical: canonical.reflex.target.3.host
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Auth
+    - canonical: canonical.reflex.wifi.station.{i}.mode
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Host
-    - canonical: canonical.reflex.target.3.type
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Mode
+    - canonical: canonical.reflex.wifi.station.{i}.tx_mcs
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.TxMCS
+    - canonical: canonical.reflex.wifi.station.{i}.tx_nss
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.TxNSS
+    - canonical: canonical.reflex.wifi.station.{i}.bandwidth
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Bandwidth
+    - canonical: canonical.reflex.wifi.station.{i}.max_rate
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.MaxRate
+    - canonical: canonical.reflex.wifi.station.{i}.tx_rate
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.TxRate
+    - canonical: canonical.reflex.wifi.station.{i}.rx_rate
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.RxRate
+    - canonical: canonical.reflex.wifi.station.{i}.bytes_sent
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.BytesSent
+    - canonical: canonical.reflex.wifi.station.{i}.bytes_received
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.BytesReceived
+    - canonical: canonical.reflex.wifi.station.{i}.packets_sent
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.PacketsSent
+    - canonical: canonical.reflex.wifi.station.{i}.packets_received
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.PacketsReceived
+    - canonical: canonical.reflex.wifi.station.{i}.tx_failures
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.TxFailures
+    - canonical: canonical.reflex.wifi.station.{i}.retries
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Retries
+    - canonical: canonical.reflex.wifi.station.{i}.retries_exhausted
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.RetriesExhausted
+    - canonical: canonical.reflex.wifi.station.{i}.rx_retried
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.RxRetried
+    - canonical: canonical.reflex.wifi.station.{i}.bands
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Type
-    - canonical: canonical.reflex.target.3.enable
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Enable
-    - canonical: canonical.reflex.target.3.status
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Bands
+    - canonical: canonical.reflex.wifi.status
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Status
-    - canonical: canonical.reflex.target.3.method
+      devicePath: Device.X_ISPX-CO_Reflex.Pack.Status
+    - canonical: canonical.reflex.wifi.collect_ms
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.Pack.CollectMS
+    - canonical: canonical.reflex.pack.name
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Method
-    - canonical: canonical.reflex.target.3.latency_threshold
+      devicePath: Device.X_ISPX-CO_Reflex.Pack.Name
+    - canonical: canonical.reflex.pack.items_failed
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.LatencyThreshold
-    - canonical: canonical.reflex.target.3.loss_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.LossThreshold
-    - canonical: canonical.reflex.target.3.p95_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Result.P95RTT
-    - canonical: canonical.reflex.target.3.average_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Result.AverageRTT
-    - canonical: canonical.reflex.target.3.jitter
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Result.Jitter
-    - canonical: canonical.reflex.target.3.sent
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Result.Sent
-    - canonical: canonical.reflex.target.3.lost
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Result.Lost
-    - canonical: canonical.reflex.target.3.degraded
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Result.Degraded
-    - canonical: canonical.reflex.target.3.window_end
+      devicePath: Device.X_ISPX-CO_Reflex.Pack.ItemsFailed
+    - canonical: canonical.reflex.wifi.radio.{i}.dfs_state
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.3.Result.WindowEnd
-    - canonical: canonical.reflex.target.4.alias
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.DFSState
+    - canonical: canonical.reflex.wifi.radio.{i}.dfs_chanspec
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Alias
-    - canonical: canonical.reflex.target.4.host
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.DFSChanspec
+    - canonical: canonical.reflex.wifi.station.{i}.airtime_use
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Host
-    - canonical: canonical.reflex.target.4.type
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.AirtimeUse
+    - canonical: canonical.reflex.wifi.station.{i}.data_use
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Type
-    - canonical: canonical.reflex.target.4.enable
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Enable
-    - canonical: canonical.reflex.target.4.status
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.DataUse
+    - canonical: canonical.reflex.wifi.station.{i}.airtime_retries
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Status
-    - canonical: canonical.reflex.target.4.method
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.AirtimeRetries
+    - canonical: canonical.reflex.wifi.station.{i}.phy_rate
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Method
-    - canonical: canonical.reflex.target.4.latency_threshold
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.PHYRate
+    - canonical: canonical.reflex.wifi.station.{i}.disassociations
       valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.LatencyThreshold
-    - canonical: canonical.reflex.target.4.loss_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.LossThreshold
-    - canonical: canonical.reflex.target.4.p95_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Result.P95RTT
-    - canonical: canonical.reflex.target.4.average_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Result.AverageRTT
-    - canonical: canonical.reflex.target.4.jitter
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Result.Jitter
-    - canonical: canonical.reflex.target.4.sent
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Result.Sent
-    - canonical: canonical.reflex.target.4.lost
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Result.Lost
-    - canonical: canonical.reflex.target.4.degraded
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Result.Degraded
-    - canonical: canonical.reflex.target.4.window_end
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Disassociations
+    - canonical: canonical.reflex.wifi.channel_change.{i}.radio
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.4.Result.WindowEnd
-    - canonical: canonical.reflex.target.5.alias
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.ChannelChange.{i}.Radio
+    - canonical: canonical.reflex.wifi.channel_change.{i}.time
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.ChannelChange.{i}.Time
+    - canonical: canonical.reflex.wifi.channel_change.{i}.chanspec
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Alias
-    - canonical: canonical.reflex.target.5.host
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.ChannelChange.{i}.Chanspec
+    - canonical: canonical.reflex.wifi.channel_change.{i}.trigger
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Host
-    - canonical: canonical.reflex.target.5.type
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.ChannelChange.{i}.Trigger
+    - canonical: canonical.reflex.wifi.channel_change.{i}.bg_noise
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.ChannelChange.{i}.BackgroundNoise
+    - canonical: canonical.reflex.pack.failed_items
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Type
-    - canonical: canonical.reflex.target.5.enable
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Enable
-    - canonical: canonical.reflex.target.5.status
+      devicePath: Device.X_ISPX-CO_Reflex.Pack.FailedItems
+    - canonical: canonical.reflex.wifi.radio.{i}.temperature
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Temperature
+    - canonical: canonical.reflex.wifi.radio.{i}.tx_chains
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.TxChains
+    - canonical: canonical.reflex.wifi.radio.{i}.rx_chains
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.RxChains
+    - canonical: canonical.reflex.wifi.radio.{i}.resets
+      valueType: unsignedint
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Resets
+    - canonical: canonical.reflex.wifi.radio.{i}.frames_sent
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.FramesSent
+    - canonical: canonical.reflex.wifi.radio.{i}.bytes_sent
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.BytesSent
+    - canonical: canonical.reflex.wifi.radio.{i}.retransmissions
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Retransmissions
+    - canonical: canonical.reflex.wifi.radio.{i}.tx_failures
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.TxFailures
+    - canonical: canonical.reflex.wifi.radio.{i}.tx_errors
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.TxErrors
+    - canonical: canonical.reflex.wifi.radio.{i}.frames_received
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.FramesReceived
+    - canonical: canonical.reflex.wifi.radio.{i}.bytes_received
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.BytesReceived
+    - canonical: canonical.reflex.wifi.radio.{i}.rx_errors
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.RxErrors
+    - canonical: canonical.reflex.wifi.radio.{i}.rx_crc_errors
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.RxCRCErrors
+    - canonical: canonical.reflex.wifi.radio.{i}.deauths_sent
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.DeauthsSent
+    - canonical: canonical.reflex.wifi.radio.{i}.deauths_received
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.DeauthsReceived
+    - canonical: canonical.reflex.wifi.radio.{i}.disassocs_sent
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.DisassocsSent
+    - canonical: canonical.reflex.wifi.radio.{i}.disassocs_received
+      valueType: unsignedlong
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.DisassocsReceived
+    - canonical: canonical.reflex.wifi.radio.{i}.tx_per
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Status
-    - canonical: canonical.reflex.target.5.method
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.TxPER
+    - canonical: canonical.reflex.wifi.radio.{i}.no_packet
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.NoPacket
+    - canonical: canonical.reflex.wifi.radio.{i}.doze
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.Doze
+    - canonical: canonical.reflex.wifi.radio.{i}.txop
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.TXOP
+    - canonical: canonical.reflex.wifi.radio.{i}.good_tx
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.GoodTx
+    - canonical: canonical.reflex.wifi.radio.{i}.bad_tx
+      valueType: int
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Radio.{i}.BadTx
+    - canonical: canonical.reflex.wifi.station.{i}.capabilities
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Method
-    - canonical: canonical.reflex.target.5.latency_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.LatencyThreshold
-    - canonical: canonical.reflex.target.5.loss_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.LossThreshold
-    - canonical: canonical.reflex.target.5.p95_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Result.P95RTT
-    - canonical: canonical.reflex.target.5.average_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Result.AverageRTT
-    - canonical: canonical.reflex.target.5.jitter
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Result.Jitter
-    - canonical: canonical.reflex.target.5.sent
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Result.Sent
-    - canonical: canonical.reflex.target.5.lost
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Result.Lost
-    - canonical: canonical.reflex.target.5.degraded
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Result.Degraded
-    - canonical: canonical.reflex.target.5.window_end
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.Capabilities
+    - canonical: canonical.reflex.wifi.station.{i}.vendor_ouis
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.5.Result.WindowEnd
-    - canonical: canonical.reflex.target.6.alias
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.Station.{i}.VendorOUIs
+    - canonical: canonical.reflex.wifi.bss.{i}.name
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Alias
-    - canonical: canonical.reflex.target.6.host
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.BSS.{i}.Name
+    - canonical: canonical.reflex.wifi.bss.{i}.ssid
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Host
-    - canonical: canonical.reflex.target.6.type
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.BSS.{i}.SSID
+    - canonical: canonical.reflex.wifi.bss.{i}.multi_ap
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Type
-    - canonical: canonical.reflex.target.6.enable
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Enable
-    - canonical: canonical.reflex.target.6.status
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.BSS.{i}.MultiAP
+    - canonical: canonical.reflex.wifi.bss.{i}.role
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Status
-    - canonical: canonical.reflex.target.6.method
+      devicePath: Device.X_ISPX-CO_Reflex.WiFi.BSS.{i}.Role
+    # The gateway's own host table, for the names of the clients reflex
+    # reports by MAC address.
+    - canonical: canonical.hosts.host.{i}.mac
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Method
-    - canonical: canonical.reflex.target.6.latency_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.LatencyThreshold
-    - canonical: canonical.reflex.target.6.loss_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.LossThreshold
-    - canonical: canonical.reflex.target.6.p95_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Result.P95RTT
-    - canonical: canonical.reflex.target.6.average_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Result.AverageRTT
-    - canonical: canonical.reflex.target.6.jitter
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Result.Jitter
-    - canonical: canonical.reflex.target.6.sent
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Result.Sent
-    - canonical: canonical.reflex.target.6.lost
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Result.Lost
-    - canonical: canonical.reflex.target.6.degraded
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Result.Degraded
-    - canonical: canonical.reflex.target.6.window_end
+      devicePath: Device.Hosts.Host.{i}.PhysAddress
+    - canonical: canonical.hosts.host.{i}.name
       valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.6.Result.WindowEnd
-    - canonical: canonical.reflex.target.7.alias
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Alias
-    - canonical: canonical.reflex.target.7.host
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Host
-    - canonical: canonical.reflex.target.7.type
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Type
-    - canonical: canonical.reflex.target.7.enable
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Enable
-    - canonical: canonical.reflex.target.7.status
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Status
-    - canonical: canonical.reflex.target.7.method
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Method
-    - canonical: canonical.reflex.target.7.latency_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.LatencyThreshold
-    - canonical: canonical.reflex.target.7.loss_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.LossThreshold
-    - canonical: canonical.reflex.target.7.p95_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Result.P95RTT
-    - canonical: canonical.reflex.target.7.average_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Result.AverageRTT
-    - canonical: canonical.reflex.target.7.jitter
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Result.Jitter
-    - canonical: canonical.reflex.target.7.sent
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Result.Sent
-    - canonical: canonical.reflex.target.7.lost
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Result.Lost
-    - canonical: canonical.reflex.target.7.degraded
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Result.Degraded
-    - canonical: canonical.reflex.target.7.window_end
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.7.Result.WindowEnd
-    - canonical: canonical.reflex.target.8.alias
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Alias
-    - canonical: canonical.reflex.target.8.host
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Host
-    - canonical: canonical.reflex.target.8.type
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Type
-    - canonical: canonical.reflex.target.8.enable
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Enable
-    - canonical: canonical.reflex.target.8.status
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Status
-    - canonical: canonical.reflex.target.8.method
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Method
-    - canonical: canonical.reflex.target.8.latency_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.LatencyThreshold
-    - canonical: canonical.reflex.target.8.loss_threshold
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.LossThreshold
-    - canonical: canonical.reflex.target.8.p95_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Result.P95RTT
-    - canonical: canonical.reflex.target.8.average_rtt
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Result.AverageRTT
-    - canonical: canonical.reflex.target.8.jitter
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Result.Jitter
-    - canonical: canonical.reflex.target.8.sent
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Result.Sent
-    - canonical: canonical.reflex.target.8.lost
-      valueType: unsignedint
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Result.Lost
-    - canonical: canonical.reflex.target.8.degraded
-      valueType: boolean
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Result.Degraded
-    - canonical: canonical.reflex.target.8.window_end
-      valueType: string
-      devicePath: Device.X_ISPX-CO_Reflex.Target.8.Result.WindowEnd
+      devicePath: Device.Hosts.Host.{i}.HostName

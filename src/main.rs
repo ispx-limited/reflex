@@ -13,6 +13,7 @@ mod caps;
 mod config;
 mod history;
 mod http;
+mod pack;
 mod probe;
 mod report;
 mod stats;
@@ -47,6 +48,9 @@ fn now() -> u64 {
 
 fn main() {
     let mut args = std::env::args().skip(1);
+    if std::env::args().nth(1).as_deref() == Some("pack") {
+        std::process::exit(pack::cli(std::env::args().skip(2).collect()));
+    }
     let mut path = std::env::var("REFLEX_CONFIG").unwrap_or_else(|_| DEFAULT_CONFIG.into());
     let mut once = false;
     while let Some(a) = args.next() {
@@ -62,7 +66,7 @@ fn main() {
                 return;
             }
             _ => {
-                eprintln!("usage: reflex [--config PATH] [--once] [--caps] [--version]");
+                eprintln!("usage: reflex [--config PATH] [--once] [--caps] [--version]\n       reflex pack try TEMPLATE < OUTPUT");
                 std::process::exit(2);
             }
         }
@@ -113,6 +117,7 @@ fn main() {
             agent.lock().unwrap().collector.status = p.status;
         }
     }
+    let pack = start_pack(&agent.lock().unwrap().config.bootstrap.pack);
     loop {
         let window = if once {
             once_window
@@ -121,9 +126,14 @@ fn main() {
         };
         let stopping = sleep_or_stop(window);
         let end = now();
+        // Outside the lock: the chipset tool takes tens of milliseconds a
+        // command and a Controller's Get must not wait for it.
+        let collected = pack
+            .as_ref()
+            .map(|p| std::sync::Arc::new(p.lock().unwrap().close(end)));
         let (closed, notices, history) = {
             let mut a = agent.lock().unwrap();
-            let (c, n) = a.close_window(end);
+            let (c, n) = a.close_window(end, collected);
             (c, n, a.history.clone())
         };
         println!("{}", closed.bulk_data_report());
@@ -271,11 +281,30 @@ fn watch_for_stop() {
     }
 }
 
-/// Sleeps for `window`, or until a stop is asked for; true when it was.
+/// Whether the agent's own program file has been removed. An
+/// uninstall that deletes the package's files and tells nobody leaves
+/// the process running from a file that is gone: a gateway's software
+/// manager may remove a package from outside its container, where no
+/// stop script or removal hook of the package is ever run.
+fn uninstalled() -> bool {
+    match std::fs::read_link("/proc/self/exe") {
+        Ok(p) => p.to_string_lossy().ends_with(" (deleted)"),
+        Err(_) => false,
+    }
+}
+
+/// Sleeps for `window`, or until a stop is asked for or the agent finds
+/// itself uninstalled; true when the agent should stop.
 fn sleep_or_stop(window: Duration) -> bool {
     let until = std::time::Instant::now() + window;
+    let mut ticks = 0u32;
     loop {
         if STOP.load(std::sync::atomic::Ordering::Relaxed) {
+            return true;
+        }
+        ticks += 1;
+        if ticks.is_multiple_of(5) && uninstalled() {
+            eprintln!("reflex: the program file is gone; reporting and stopping");
             return true;
         }
         let left = until.saturating_duration_since(std::time::Instant::now());
@@ -283,5 +312,32 @@ fn sleep_or_stop(window: Duration) -> bool {
             return false;
         }
         std::thread::sleep(left.min(Duration::from_secs(1)));
+    }
+}
+
+/// The pack to collect with: the configuration file's pack directory,
+/// else the one compiled into the build, else none. Its collection runs on
+/// its own thread; the window loop takes its values when a window closes.
+fn start_pack(dir: &str) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner::Runner>>> {
+    let loaded = if dir.is_empty() {
+        pack::embedded::pack()?
+    } else {
+        pack::runner::Pack::load(dir)
+    };
+    match loaded {
+        Ok(p) => {
+            eprintln!(
+                "reflex: pack {} with {} templates",
+                p.recipe.name,
+                p.templates.len()
+            );
+            let r = std::sync::Arc::new(std::sync::Mutex::new(pack::runner::Runner::new(p)));
+            pack::runner::spawn(r.clone());
+            Some(r)
+        }
+        Err(e) => {
+            eprintln!("reflex: pack: {e}");
+            None
+        }
     }
 }

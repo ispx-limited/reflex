@@ -1,0 +1,53 @@
+[VER 8] STA 02:00:00:00:00:01:
+	 chanspec 100/80 (0xe06a)
+	 aid:29 
+	 rateset [ 6 9 12 18 24 36 48 54 ]
+	 idle 1 seconds
+	 in network 6444 seconds
+	 state: AUTHENTICATED ASSOCIATED AUTHORIZED
+	 connection: SECURED
+	 auth: WPA3-SAE-PSK
+	 crypto: AES_CCM
+	 flags 0x2051e13b: BRCM WME PS N_CAP VHT_CAP HE_CAP AMPDU AMSDU DTPC
+	 tx total pkts: 48843
+	 tx total bytes: 138379198
+	 tx failures: 0
+	 rx data pkts: 30695
+	 rx data bytes: 7178841
+	 rate of last tx pkt: 432350 kbps - 204160 kbps
+	 rate of last rx pkt: 8120 kbps
+	 per antenna rssi of last rx data frame: -80 -78 -83 -85
+	 per antenna average rssi of rx data frames: -79 -77 -83 -84
+	 per antenna noise floor: -96 -97 -96 -97
+	 tx total pkts sent: 42690
+	 tx pkts retries: 1934
+	 tx pkts retry exhausted: 0
+	 rx total pkts retried: 871
+smoothed rssi: -77
+tx nrate
+he mcs 8 Nss 1 Tx Exp 3 bw80 txbf ldpc 2xLTF GI 0.8us auto
+rx nrate
+he mcs 0 Nss 1 Tx Exp 0 bw20 ldpc 2xLTF GI 1.6us auto
+link bandwidth = 80 MHZ 
+Max Rate = 600 Mbps
+Frequency Bands Supported: 5G 
+[VER 8] STA 02:00:00:00:00:02:
+	 chanspec 6 (0x1006)
+	 idle 19 seconds
+	 in network 11214 seconds
+	 auth: WPA2-PSK
+	 tx total bytes: 2494381
+	 rx data bytes: 20285674
+	 per antenna average rssi of rx data frames: -70 -70 0 0
+	 per antenna noise floor: -96 -97 0 0
+	 tx total pkts sent: 3038
+	 tx pkts retries: 1055
+	 tx pkts retry exhausted: 1
+smoothed rssi: -70
+tx nrate
+mcs index 7 stf mode 1 auto
+rx nrate
+legacy rate 1 Mbps stf mode 0 auto
+link bandwidth = 20 MHZ 
+Max Rate = 72 Mbps
+Frequency Bands Supported: 2.4G 

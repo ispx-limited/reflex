@@ -1,0 +1,6 @@
+2026-12-14T12:11:44.000+00:00 gateway hostapd:  daemon:info wl1.2: STA 02:00:00:00:00:09 IEEE 802.11: disassociated
+2026-12-14T12:11:44.000+00:00 gateway hostapd:  daemon:info wl1: STA 02:00:00:00:00:09 IEEE 802.11: disassociated
+2026-12-14T12:11:46.000+00:00 gateway hostapd:  daemon:info wl1.2: STA 02:00:00:00:00:09 IEEE 802.11: disassociated
+2026-12-14T12:11:46.000+00:00 gateway hostapd:  daemon:info wl1: STA 02:00:00:00:00:09 IEEE 802.11: disassociated
+2026-12-14T12:12:01.000+00:00 gateway dnsmasq[900]:  daemon:info DHCPACK(br-lan) 192.0.2.40 02:00:00:00:00:02
+2026-12-14T12:12:05.000+00:00 gateway hostapd:  daemon:info wl0: STA 02:00:00:00:00:01 IEEE 802.11: disassociated

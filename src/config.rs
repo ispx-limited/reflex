@@ -36,11 +36,23 @@ pub struct Bootstrap {
     /// and none printed means no push, whatever `Collector` says.
     #[serde(default, rename = "CollectorURLCommand")]
     pub collector_url_command: Vec<String>,
+    /// The gateway's serial number, reported as `Identity.SerialNumber`.
+    /// An agent cannot read it on most gateways, so whatever installs the
+    /// agent writes it here (Herder's per-device file: `${device.serial}`).
+    #[serde(default)]
+    pub serial_number: String,
+    /// A pack directory (docs/packs.md) to collect with, in place of the
+    /// pack compiled into the build. Only the configuration file can name
+    /// one: a pack runs programs.
+    #[serde(default)]
+    pub pack: String,
 }
 
 impl Bootstrap {
     fn is_empty(&self) -> bool {
         self.collector_url_command.is_empty()
+            && self.serial_number.is_empty()
+            && self.pack.is_empty()
     }
 }
 

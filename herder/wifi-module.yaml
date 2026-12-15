@@ -1,0 +1,460 @@
+# The reflex-wifi service module: what a pack (broadcom-wl today) reads
+# from the gateway's WiFi chipset, a card per radio and per client, with
+# clients named from the gateway's host table and those that left folded
+# away with their history. Reported: nothing here is in the gateway's
+# data model and nothing is writable.
+apiVersion: modules.herder.io/v1alpha1
+kind: ServiceModule
+metadata:
+  name: reflex-wifi
+spec:
+  description: Radios and clients as the WiFi chipset reports them, read by reflex.
+  app: reflex
+  reported: true
+  layout: cards
+  columns: 3
+  tab:
+    - panel:
+        title: Collection
+        span: 4
+        stats: [wifi_status, wifi_station_count, wifi_collect_ms, wifi_failed_items]
+    - compare:
+        title: Channel busy by radio
+        span: 8
+        field: radio_busy
+    - compare:
+        title: Other networks on the channel by radio
+        span: 6
+        field: radio_other_networks
+    - compare:
+        title: Noise by radio
+        span: 6
+        field: radio_noise
+    - cards:
+        collection: radio
+        span: 12
+        columns: 2
+    - compare:
+        title: Signal by client
+        span: 6
+        field: station_signal
+    - compare:
+        title: Airtime by client
+        span: 6
+        field: station_airtime
+    - cards:
+        collection: station
+        span: 12
+    - cards:
+        collection: channel_change
+        span: 12
+        columns: 4
+  # A client's card: who it is, how good the link is, and what it moved.
+  card:
+    - tags:
+        - { field: station_mac }
+        - { field: station_vendor_ouis }
+        - { field: station_mode }
+        - { field: station_bands }
+        - { field: station_chanspec }
+    - stats: [station_signal, station_airtime, station_tx_rate, station_connected]
+    - stats: [station_tx_mcs, station_tx_nss, station_bandwidth, station_phy_rate]
+    - chart:
+        title: Signal
+        series:
+          - { field: station_signal, label: Signal }
+          - { field: station_noise, label: Noise }
+    - chart:
+        title: Link rate
+        series:
+          - { field: station_tx_rate, label: To client }
+          - { field: station_rx_rate, label: From client }
+    - chart:
+        title: Traffic
+        series:
+          - { field: station_bytes_sent, label: To client, rate: true }
+          - { field: station_bytes_received, label: From client, rate: true }
+    - chart:
+        title: Retries and failures
+        series:
+          - { field: station_retries, label: Retried, rate: true }
+          - { field: station_retries_exhausted, label: Gave up, rate: true }
+          - { field: station_tx_failures, label: Failed, rate: true }
+          - { field: station_rx_retried, label: Retried by client, rate: true }
+  # A radio's card: how its channel's time was spent. An extender, a
+  # station on a backhaul network, has a card of its own.
+  cardFor:
+    - when: { field: station_role, equals: Backhaul-BSS }
+      card:
+        - tags:
+            - { field: station_mac }
+            - { field: station_role }
+            - { field: station_chanspec }
+        - stats: [station_signal, station_tx_rate, station_rx_rate, station_airtime]
+        - chart:
+            title: Backhaul signal
+            series:
+              - { field: station_signal, label: Signal }
+        - chart:
+            title: Backhaul rate
+            series:
+              - { field: station_tx_rate, label: To extender }
+              - { field: station_rx_rate, label: From extender }
+        - chart:
+            title: Backhaul traffic
+            series:
+              - { field: station_bytes_sent, label: To extender, rate: true }
+              - { field: station_bytes_received, label: From extender, rate: true }
+    - collection: radio
+      card:
+        - tags:
+            - { field: radio_dfs_state }
+        - stats: [radio_busy, radio_idle, radio_other_networks, radio_noise]
+        - stats: [radio_glitches, radio_bad_plcp, radio_dfs_channel]
+        - stats: [radio_temperature, radio_tx_chains, radio_rx_chains, radio_tx_per]
+        - chart:
+            title: Traffic
+            series:
+              - { field: radio_bytes_sent, label: Sent, rate: true }
+              - { field: radio_bytes_received, label: Received, rate: true }
+        - chart:
+            title: Errors
+            series:
+              - { field: radio_retransmissions, label: Retransmitted, rate: true }
+              - { field: radio_tx_failures, label: Send failed, rate: true }
+              - { field: radio_rx_crc_errors, label: Received corrupt, rate: true }
+        - chart:
+            title: Clients dropped
+            series:
+              - { field: radio_deauths_sent, label: Deauth sent, rate: true }
+              - { field: radio_deauths_received, label: Deauth received, rate: true }
+              - { field: radio_disassocs_sent, label: Disassoc sent, rate: true }
+              - { field: radio_disassocs_received, label: Disassoc received, rate: true }
+        - chart:
+            title: Channel time
+            series:
+              - { field: radio_sending, label: Sending }
+              - { field: radio_own_clients, label: Own clients }
+              - { field: radio_other_networks, label: Other networks }
+              - { field: radio_interference, label: Interference }
+  fields:
+    - name: wifi_status
+      canonical: canonical.reflex.wifi.status
+      type: string
+      description: Whether the chipset tool answered.
+    - name: wifi_station_count
+      canonical: canonical.reflex.wifi.station_count
+      type: int
+      description: Clients associated.
+    - name: wifi_failed_items
+      canonical: canonical.reflex.pack.failed_items
+      type: string
+      description: Collection items that failed, and why.
+    - name: wifi_collect_ms
+      canonical: canonical.reflex.wifi.collect_ms
+      type: int
+      unit: ms
+      description: Time the last collection took on the gateway.
+
+    - name: radio_name
+      canonical: canonical.reflex.wifi.radio.{i}.name
+      type: string
+      role: title
+      description: The radio's interface.
+    - name: radio_chanspec
+      canonical: canonical.reflex.wifi.radio.{i}.chanspec
+      type: string
+      role: subtitle
+      description: Channel and width.
+    - name: radio_busy
+      canonical: canonical.reflex.wifi.radio.{i}.busy
+      type: int
+      unit: "%"
+      description: Share of time the channel was busy.
+    - name: radio_idle
+      canonical: canonical.reflex.wifi.radio.{i}.idle
+      type: int
+      unit: "%"
+      description: Share of time the channel was idle.
+    - name: radio_sending
+      canonical: canonical.reflex.wifi.radio.{i}.tx
+      type: int
+      unit: "%"
+      description: Share of time this radio was sending.
+    - name: radio_own_clients
+      canonical: canonical.reflex.wifi.radio.{i}.inbss
+      type: int
+      unit: "%"
+      description: Share of time receiving from this network's clients.
+    - name: radio_other_networks
+      canonical: canonical.reflex.wifi.radio.{i}.obss
+      type: int
+      unit: "%"
+      description: Share of time taken by other networks on the channel.
+    - name: radio_interference
+      canonical: canonical.reflex.wifi.radio.{i}.nocat
+      type: int
+      unit: "%"
+      description: Share of time busy with energy that is not WiFi.
+    - name: radio_glitches
+      canonical: canonical.reflex.wifi.radio.{i}.glitch
+      type: int
+      unit: /s
+      description: Receive glitches per second.
+    - name: radio_noise
+      canonical: canonical.reflex.wifi.radio.{i}.noise
+      type: int
+      unit: dBm
+      description: Noise on the channel.
+    - name: radio_bad_plcp
+      canonical: canonical.reflex.wifi.radio.{i}.badplcp
+      type: int
+      unit: /s
+      description: Frames received with a corrupt header, per second.
+    - name: radio_dfs_channel
+      canonical: canonical.reflex.wifi.radio.{i}.dfs_chanspec
+      type: string
+      description: The channel radar detection is watching.
+    - name: radio_temperature
+      canonical: canonical.reflex.wifi.radio.{i}.temperature
+      type: int
+      unit: "°C"
+      description: The radio's temperature.
+    - name: radio_tx_chains
+      canonical: canonical.reflex.wifi.radio.{i}.tx_chains
+      type: int
+      description: Antennas transmitting.
+    - name: radio_rx_chains
+      canonical: canonical.reflex.wifi.radio.{i}.rx_chains
+      type: int
+      description: Antennas receiving.
+    - name: radio_tx_per
+      canonical: canonical.reflex.wifi.radio.{i}.tx_per
+      type: float
+      unit: "%"
+      description: Unicast data frames that had to be sent again, since the radio last reset.
+    - name: radio_bytes_sent
+      canonical: canonical.reflex.wifi.radio.{i}.bytes_sent
+      type: int
+      unit: Mbit
+      scale: 0.000008
+      description: Data sent, counted since the radio last reset.
+    - name: radio_bytes_received
+      canonical: canonical.reflex.wifi.radio.{i}.bytes_received
+      type: int
+      unit: Mbit
+      scale: 0.000008
+      description: Data received, counted since the radio last reset.
+    - name: radio_retransmissions
+      canonical: canonical.reflex.wifi.radio.{i}.retransmissions
+      type: int
+      unit: frames
+      description: Frames sent again.
+    - name: radio_tx_failures
+      canonical: canonical.reflex.wifi.radio.{i}.tx_failures
+      type: int
+      unit: frames
+      description: Frames that could not be sent.
+    - name: radio_rx_crc_errors
+      canonical: canonical.reflex.wifi.radio.{i}.rx_crc_errors
+      type: int
+      unit: frames
+      description: Frames received corrupt.
+    - name: radio_deauths_sent
+      canonical: canonical.reflex.wifi.radio.{i}.deauths_sent
+      type: int
+      unit: frames
+      description: Deauthentications sent to clients.
+    - name: radio_deauths_received
+      canonical: canonical.reflex.wifi.radio.{i}.deauths_received
+      type: int
+      unit: frames
+      description: Deauthentications received from clients.
+    - name: radio_disassocs_sent
+      canonical: canonical.reflex.wifi.radio.{i}.disassocs_sent
+      type: int
+      unit: frames
+      description: Disassociations sent to clients.
+    - name: radio_disassocs_received
+      canonical: canonical.reflex.wifi.radio.{i}.disassocs_received
+      type: int
+      unit: frames
+      description: Disassociations received from clients.
+    - name: radio_dfs_state
+      canonical: canonical.reflex.wifi.radio.{i}.dfs_state
+      type: string
+      description: Radar detection state on the channel.
+
+    - name: station_name
+      role: title
+      from: { key: station_mac, match: host_mac, value: host_name }
+      description: The client's name in the gateway's host table.
+    - name: station_mac
+      canonical: canonical.reflex.wifi.station.{i}.mac
+      type: string
+      role: title
+      description: The client's MAC address.
+    - name: station_role
+      from: { key: station_interface, match: bss_name, value: bss_role }
+      description: What the client's network is for; Backhaul-BSS is an extender.
+    - name: station_vendor_ouis
+      canonical: canonical.reflex.wifi.station.{i}.vendor_ouis
+      type: string
+      description: Vendors the client named in its association, by OUI.
+    - name: station_capabilities
+      canonical: canonical.reflex.wifi.station.{i}.capabilities
+      type: string
+      description: What the client said it supports (HT, VHT, HE, EHT and more).
+    - name: station_active
+      canonical: canonical.reflex.wifi.station.{i}.active
+      type: bool
+      role: presence
+      description: Whether the client was associated in the last window.
+    - name: station_interface
+      canonical: canonical.reflex.wifi.station.{i}.interface
+      type: string
+      role: subtitle
+      description: The SSID interface it is on.
+    - name: station_chanspec
+      canonical: canonical.reflex.wifi.station.{i}.chanspec
+      type: string
+      description: Channel and width of the link.
+    - name: station_mode
+      canonical: canonical.reflex.wifi.station.{i}.mode
+      type: string
+      description: The WiFi generation of the last frame sent.
+    - name: station_bands
+      canonical: canonical.reflex.wifi.station.{i}.bands
+      type: string
+      description: Bands the client supports.
+    - name: station_signal
+      canonical: canonical.reflex.wifi.station.{i}.signal
+      type: int
+      unit: dBm
+      description: Smoothed signal received from the client.
+    - name: station_noise
+      canonical: canonical.reflex.wifi.station.{i}.noise
+      type: int
+      unit: dBm
+      description: Noise floor at the receiving antennas.
+    - name: station_tx_rate
+      canonical: canonical.reflex.wifi.station.{i}.tx_rate
+      type: int
+      unit: Mbps
+      scale: 0.001
+      description: Rate of the last frame sent to the client.
+    - name: station_rx_rate
+      canonical: canonical.reflex.wifi.station.{i}.rx_rate
+      type: int
+      unit: Mbps
+      scale: 0.001
+      description: Rate of the last frame received from it.
+    - name: station_airtime
+      canonical: canonical.reflex.wifi.station.{i}.airtime_use
+      type: float
+      unit: "%"
+      description: Share of the air this client used since the last reading.
+    - name: station_disassociations
+      canonical: canonical.reflex.wifi.station.{i}.disassociations
+      type: int
+      description: Times the gateway logged this client disassociating in the window.
+    - name: station_retries
+      canonical: canonical.reflex.wifi.station.{i}.retries
+      type: int
+      unit: packets
+      description: Packets sent to it again, counted since it associated.
+    - name: station_retries_exhausted
+      canonical: canonical.reflex.wifi.station.{i}.retries_exhausted
+      type: int
+      unit: packets
+      description: Packets dropped after every retry, counted since it associated.
+    - name: station_tx_failures
+      canonical: canonical.reflex.wifi.station.{i}.tx_failures
+      type: int
+      unit: packets
+      description: Packets that could not be sent to it, counted since it associated.
+    - name: station_rx_retried
+      canonical: canonical.reflex.wifi.station.{i}.rx_retried
+      type: int
+      unit: packets
+      description: Packets it sent more than once, counted since it associated.
+    - name: station_bytes_sent
+      canonical: canonical.reflex.wifi.station.{i}.bytes_sent
+      type: int
+      unit: Mbit
+      scale: 0.000008
+      description: Data sent to it, counted since it associated.
+    - name: station_bytes_received
+      canonical: canonical.reflex.wifi.station.{i}.bytes_received
+      type: int
+      unit: Mbit
+      scale: 0.000008
+      description: Data received from it, counted since it associated.
+    - name: station_phy_rate
+      canonical: canonical.reflex.wifi.station.{i}.phy_rate
+      type: float
+      unit: Mbps
+      description: The PHY rate its frames used since the last reading.
+    - name: station_tx_mcs
+      canonical: canonical.reflex.wifi.station.{i}.tx_mcs
+      type: int
+      description: MCS of the last frame sent.
+    - name: station_tx_nss
+      canonical: canonical.reflex.wifi.station.{i}.tx_nss
+      type: int
+      description: Spatial streams of the last frame sent.
+    - name: station_bandwidth
+      canonical: canonical.reflex.wifi.station.{i}.bandwidth
+      type: int
+      unit: MHz
+      description: Link bandwidth.
+    - name: station_idle
+      canonical: canonical.reflex.wifi.station.{i}.idle
+      type: int
+      unit: s
+      description: Seconds since the client last sent anything.
+    - name: station_connected
+      canonical: canonical.reflex.wifi.station.{i}.connected
+      type: int
+      unit: s
+      description: Seconds since it associated.
+    - name: change_time
+      canonical: canonical.reflex.wifi.channel_change.{i}.time
+      type: int
+      description: When the channel daemon changed channel, Unix seconds.
+    - name: change_radio
+      canonical: canonical.reflex.wifi.channel_change.{i}.radio
+      type: string
+      role: title
+      description: The radio that changed channel.
+    - name: change_chanspec
+      canonical: canonical.reflex.wifi.channel_change.{i}.chanspec
+      type: string
+      role: subtitle
+      description: The channel it moved to.
+    - name: change_trigger
+      canonical: canonical.reflex.wifi.channel_change.{i}.trigger
+      type: string
+      description: Why the daemon moved (INIT, TXOP, DFS and the like).
+
+    - name: host_mac
+      canonical: canonical.hosts.host.{i}.mac
+      type: string
+      description: A MAC address in the gateway's host table.
+    - name: host_name
+      canonical: canonical.hosts.host.{i}.name
+      type: string
+      description: Its name in the host table.
+
+    - name: bss_name
+      canonical: canonical.reflex.wifi.bss.{i}.name
+      type: string
+      description: A network's interface.
+    - name: bss_ssid
+      canonical: canonical.reflex.wifi.bss.{i}.ssid
+      type: string
+      description: Its name.
+    - name: bss_role
+      canonical: canonical.reflex.wifi.bss.{i}.role
+      type: string
+      description: What it is for, from the driver (Fronthaul-BSS, Backhaul-BSS).

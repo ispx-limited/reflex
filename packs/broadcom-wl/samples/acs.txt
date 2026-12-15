@@ -1,0 +1,21 @@
+[ info ]
+time: Mon Dec 14 12:13:02 2026
+ 
+acsd version: 2
+acsd ticks: 42804
+acsd poll_interval: 1 seconds
+ifname: wl1, mode: auto
+ifname: wl0, mode: auto
+
+[ wl0: dump acs_record ]
+Ticks(s)  Timestamp(s)  ACS-Trigger  ChanSpec    BG-Noise  CCA-Count  Idle
+       0    1797207356         INIT  36/80              0          0  0
+    4630    1797212009         TXOP  100/80           -94          1  98
+   33620    1797241145         TXOP  52/80            -96          2  94
+   35408    1797242945         TXOP  104/80           -96          1  96
+   37199    1797244745         TXOP  60/80            -96          1  94
+   38985    1797246545         TXOP  100/80           -96          1  97
+[ wl0: dump acsd_stats ]
+ACSD stats:
+Total cmd: 13084, Valid cmd: 13084
+Total events: 2348, Valid events: 2163

@@ -26,6 +26,9 @@ pub struct Closed {
     /// One per `config.target`, in order.
     pub targets: Vec<(State, Summary)>,
     pub collector: CollectorState,
+    /// The pack's values at the end of the window, relative to `ROOT`;
+    /// `None` without a pack.
+    pub pack: Option<Arc<Vec<(String, Value)>>>,
 }
 
 /// `Collector.`, as the agent stood when the window closed. The token is
@@ -69,6 +72,29 @@ pub fn datetime(secs: u64) -> String {
 }
 
 impl Closed {
+    /// About what the window holds in memory beyond what it shares, for
+    /// the history's byte budget: its target summaries and the pack's
+    /// readings, which are most of it in a busy home.
+    pub fn approx_bytes(&self) -> usize {
+        fn value(v: &Value) -> usize {
+            std::mem::size_of::<Value>()
+                + match v {
+                    Value::String(s) => s.capacity(),
+                    Value::Array(a) => a.iter().map(value).sum(),
+                    Value::Object(o) => o.iter().map(|(k, v)| k.capacity() + value(v)).sum(),
+                    _ => 0,
+                }
+        }
+        let pack: usize = self.pack.as_ref().map_or(0, |p| {
+            p.iter()
+                .map(|(k, v)| std::mem::size_of::<String>() + k.capacity() + value(v))
+                .sum()
+        });
+        std::mem::size_of::<Closed>()
+            + self.targets.len() * std::mem::size_of::<(State, Summary)>()
+            + pack
+    }
+
     /// The full Bulk Data JSON document for this one window.
     #[cfg(test)]
     pub fn bulk_data(&self) -> Value {
@@ -118,6 +144,8 @@ impl Closed {
         put("TargetNumberOfEntries", json!(cfg.target.len()));
 
         let v = &*self.vantage;
+        put("Identity.SerialNumber", text(&cfg.bootstrap.serial_number));
+        put("Identity.MACAddress", json!(v.mac));
         put("Vantage.IPv4Interface", json!(v.interface));
         put(
             "Vantage.IPv4Address",
@@ -224,6 +252,11 @@ impl Closed {
         );
         put("Collector.PendingWindows", json!(c.pending));
         put("Collector.DroppedWindows", json!(c.dropped));
+        if let Some(p) = &self.pack {
+            for (k, v) in p.iter() {
+                put(k, v.clone());
+            }
+        }
         r
     }
 }
@@ -236,6 +269,7 @@ pub(crate) mod tests {
     pub fn vantage() -> Vantage {
         Vantage {
             interface: Some("eth1".into()),
+            mac: Some("02:00:00:aa:bb:cc".into()),
             address: Some("192.168.1.2".parse().unwrap()),
             address_scope: Some("Private"),
             resolver: None,
@@ -272,6 +306,7 @@ pub(crate) mod tests {
                 dropped: 0,
                 bootstrapped: None,
             },
+            pack: None,
         }
     }
 
