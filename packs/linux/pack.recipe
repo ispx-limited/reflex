@@ -1,0 +1,11 @@
+cpecontainers-recipe 1
+name linux
+# The gateway as a whole, from the kernel's own files: memory, CPU time,
+# load and uptime. A container that shares the host's /proc reads the
+# gateway's figures; one with its own reads the container's. Plus the
+# agent's own memory, so its growth shows before a limit is reached.
+read meminfo 60 /proc/meminfo
+read stat 60 /proc/stat
+read loadavg 60 /proc/loadavg
+read uptime 60 /proc/uptime
+read agent 60 /proc/self/status

@@ -41,8 +41,8 @@ pub struct Bootstrap {
     /// agent writes it here (Herder's per-device file: `${device.serial}`).
     #[serde(default)]
     pub serial_number: String,
-    /// A pack directory (docs/packs.md) to collect with, in place of the
-    /// pack compiled into the build. Only the configuration file can name
+    /// Pack directories (docs/packs.md) to collect with, comma separated,
+    /// in place of the packs compiled into the build. Only the configuration file can name
     /// one: a pack runs programs.
     #[serde(default)]
     pub pack: String,

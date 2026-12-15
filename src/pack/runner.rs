@@ -44,6 +44,29 @@ impl Pack {
         })
     }
 
+    /// Several packs as one, collected by one runner and reported as one
+    /// `Pack`: the gateway's system figures beside a chipset's Wi-Fi.
+    /// Template names must differ, since an item finds its template by
+    /// name.
+    pub fn merge(packs: Vec<Pack>) -> Result<Pack, String> {
+        let mut it = packs.into_iter();
+        let mut out = it.next().ok_or("no pack")?;
+        for p in it {
+            for (name, t) in p.templates {
+                if out.template(&name).is_some() {
+                    return Err(format!(
+                        "packs {} and {} both have a template {name}",
+                        out.recipe.name, p.recipe.name
+                    ));
+                }
+                out.templates.push((name, t));
+            }
+            out.recipe.merge(p.recipe);
+            out.outputs.merge(p.outputs);
+        }
+        Ok(out)
+    }
+
     /// Reads a pack from a directory: `pack.recipe`, `templates/*.tpl`,
     /// `outputs`.
     pub fn load(dir: &str) -> Result<Pack, String> {
@@ -475,5 +498,38 @@ mod tests {
             get("Pack.FailedItems"),
             Some(json!("gone:NotFound,bad:Exit,missing:Unreadable"))
         );
+    }
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    fn pack(name: &str, item: &str) -> Pack {
+        Pack::compile(
+            &format!("cpecontainers-recipe 1\nname {name}\nread {item} 60 /proc/loadavg\n"),
+            &[(item, "{{ load_1 | number }} {{ _ | rest }}")],
+            &format!("bulkdata {name}.Load record.load_1"),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn packs_merge_into_one_and_template_names_must_differ() {
+        let m = Pack::merge(vec![pack("a", "one"), pack("b", "two")]).unwrap();
+        assert_eq!(m.recipe.name, "a+b");
+        assert_eq!(m.templates.len(), 2);
+        let e = Pack::merge(vec![pack("a", "one"), pack("b", "one")]).unwrap_err();
+        assert!(e.contains("both have a template one"), "{e}");
+    }
+
+    #[test]
+    fn every_build_carries_the_linux_pack() {
+        let packs: Vec<Pack> = crate::pack::embedded::packs()
+            .into_iter()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(packs[0].recipe.name, "linux");
+        Pack::merge(packs).unwrap();
     }
 }

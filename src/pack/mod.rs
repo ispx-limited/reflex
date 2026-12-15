@@ -139,8 +139,8 @@ mod tests {
     }
 
     #[test]
-    fn the_embedded_pack_compiles() {
-        if let Some(p) = super::embedded::pack() {
+    fn the_embedded_packs_compile() {
+        for p in super::embedded::packs() {
             p.unwrap();
         }
     }

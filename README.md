@@ -89,6 +89,13 @@ Two ways to run it on a gateway with a Broadcom radio and `wl` on the path:
 
 Only the configuration file can name a pack, since a pack runs programs.
 
+[`packs/linux`](packs/linux/) is compiled into every build and runs beside
+any other: the gateway's memory, CPU time, load and uptime from the
+kernel's own files, and the agent's own resident memory. A container that
+shares the host's `/proc` reports the gateway's figures. Name several pack
+directories comma separated, `"Pack": "/etc/reflex/packs/broadcom-wl,/etc/reflex/packs/linux"`;
+they collect as one and report as one `Pack`.
+
 ## Where it can measure
 
 At start the agent checks its default routes and gateways (IPv4 and IPv6),

@@ -1,0 +1,20 @@
+# Memory in kB, as /proc/meminfo states it.
+bulkdata System.MemoryTotal record.mem_total_kb
+bulkdata System.MemoryFree record.mem_free_kb
+bulkdata System.MemoryAvailable record.mem_available_kb
+# CPU time in clock ticks since boot, summed over every core: a collector
+# draws them as rates, and busy is everything but idle and iowait.
+bulkdata System.CPUUser record.cpu_user
+bulkdata System.CPUNice record.cpu_nice
+bulkdata System.CPUSystem record.cpu_system
+bulkdata System.CPUIdle record.cpu_idle
+bulkdata System.CPUIOWait record.cpu_iowait
+bulkdata System.CPUIRQ record.cpu_irq
+bulkdata System.CPUSoftIRQ record.cpu_softirq
+bulkdata System.LoadAverage1 record.load_1
+bulkdata System.LoadAverage5 record.load_5
+bulkdata System.LoadAverage15 record.load_15
+bulkdata System.UpTime record.uptime_s
+# The agent's own resident memory and its peak, kB.
+bulkdata Agent.MemoryResident record.agent_resident_kb
+bulkdata Agent.MemoryPeak record.agent_peak_kb

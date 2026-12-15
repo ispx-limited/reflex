@@ -94,6 +94,14 @@ fn secs(s: &str, n: usize, what: &str) -> Result<u64, String> {
 }
 
 impl Recipe {
+    /// Appends another recipe's lines, so two packs collect as one: named
+    /// for both, with the larger limit.
+    pub fn merge(&mut self, other: Recipe) {
+        self.name = format!("{}+{}", self.name, other.name);
+        self.limit = self.limit.max(other.limit);
+        self.lines.extend(other.lines);
+    }
+
     pub fn parse(text: &str) -> Result<Recipe, String> {
         let mut lines = text
             .lines()

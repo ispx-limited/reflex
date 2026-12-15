@@ -58,6 +58,11 @@ pub struct Outputs {
 }
 
 impl Outputs {
+    /// Adds another pack's outputs to these.
+    pub fn merge(&mut self, other: Outputs) {
+        self.maps.extend(other.maps);
+    }
+
     pub fn parse(text: &str) -> Result<Outputs, String> {
         let mut maps = Vec::new();
         for (i, l) in text.lines().enumerate() {
