@@ -176,10 +176,11 @@ Unchanged from what is built:
   the discovery's pattern before use.
 - Only the programs a pack names can run, and only reads: a pack is reviewed
   for that before it is accepted.
-- A pack runs only if its signature verifies against a key in reflex's
-  configuration file (or it is compiled into the binary). Settings fetched
-  from a collector can switch collection lines off and change their
-  intervals, never add a line.
+- A pack runs only from the directory reflex's configuration file names,
+  or compiled into the binary. A collector cannot name one, and settings
+  fetched from a collector can switch collection lines off and change
+  their intervals, never add a line. Packs are not signed: the directory
+  is trusted as the configuration file is.
 
 ## 5. Builds and size
 

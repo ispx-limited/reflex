@@ -76,6 +76,19 @@ counters, each client's signal, rates and capabilities, and which clients
 are extenders on a backhaul network. `reflex pack test packs/broadcom-wl`
 checks its templates against the captured samples in `samples/`.
 
+Two ways to run it on a gateway with a Broadcom radio and `wl` on the path:
+
+- The release binary `reflex-armv7-unknown-linux-musleabihf-broadcom-wl`
+  has the pack compiled in and needs nothing else.
+- Any other binary reads a pack directory named in the configuration
+  file, so the pack can change without a new binary:
+
+  ```json
+  { "Bootstrap": { "Pack": "/etc/reflex/packs/broadcom-wl" } }
+  ```
+
+Only the configuration file can name a pack, since a pack runs programs.
+
 ## Where it can measure
 
 At start the agent checks its default routes and gateways (IPv4 and IPv6),
