@@ -1,0 +1,11 @@
+Name:	reflex
+Umask:	0022
+State:	S (sleeping)
+Tgid:	28220
+Pid:	28220
+VmPeak:	    3420 kB
+VmSize:	    3344 kB
+VmHWM:	    2620 kB
+VmRSS:	    2520 kB
+RssAnon:	    1940 kB
+Threads:	3
