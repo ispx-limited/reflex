@@ -23,6 +23,8 @@ tls = ["dep:rustls", "dep:webpki-roots"]
 # A pack compiled into the binary (docs/packs.md): the build can run that
 # pack without a pack directory in its configuration file.
 pack-broadcom-wl = []
+# Compiled in, but collected only when the configuration file names it:
+# it reads the household's host names.
 
 # Size first: the smallest target leaves about 7 MB of disk and 14 MB of
 # memory for the whole application.

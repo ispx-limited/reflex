@@ -41,11 +41,24 @@ pub struct Bootstrap {
     /// agent writes it here (Herder's per-device file: `${device.serial}`).
     #[serde(default)]
     pub serial_number: String,
-    /// Pack directories (docs/packs.md) to collect with, comma separated,
-    /// in place of the packs compiled into the build. Only the configuration file can name
+    /// Packs (docs/packs.md) to collect with, comma separated, in place of
+    /// the build's defaults: each a directory, or the name of a pack
+    /// compiled into the build. Only the configuration file can name
     /// one: a pack runs programs.
     #[serde(default)]
     pub pack: String,
+    /// The operator's own CA, as PEM certificates, trusted for the
+    /// collector alone and in place of the public roots there: a
+    /// collector reached by a private address has no certificate a
+    /// public CA would issue, and a public CA must not be able to stand
+    /// in for it. Needs a build with TLS and an `https://` collector.
+    #[serde(default, rename = "CollectorCA")]
+    pub collector_ca: String,
+    /// A command, as an argument vector, told where the agent talks to
+    /// (src/firewall.rs) so a gateway's firewall is opened for those
+    /// destinations and no others. Supplied by the gateway's package.
+    #[serde(default)]
+    pub firewall_command: Vec<String>,
 }
 
 impl Bootstrap {
@@ -53,6 +66,8 @@ impl Bootstrap {
         self.collector_url_command.is_empty()
             && self.serial_number.is_empty()
             && self.pack.is_empty()
+            && self.collector_ca.is_empty()
+            && self.firewall_command.is_empty()
     }
 }
 

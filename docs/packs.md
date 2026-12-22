@@ -59,6 +59,12 @@ a 2 MB log costs only its new lines. It is proposed upstream to
 cpecontainers. The template for a collection is the one named after its ID
 up to the first dot: `sta.wl0.1` is parsed by `templates/sta.tpl`.
 
+A line may start with `optional`: it may have nothing to read on a given
+gateway (a port with no link has no speed, a firmware has no `brctl`),
+and its failing is then not a failed item. An `each VAR match` pattern
+may carry a wildcard in any segment: `/sys/class/net/*/bridge` is every
+interface that is a bridge.
+
 A line format rather than YAML or TOML: the gateway carries no general
 parser, the whole pack parser is a few dozen lines, and the recipe stays
 the cpecontainers one.
@@ -89,7 +95,7 @@ tx nrate
   lines fill it in any order; lines that match nothing are skipped.
 - `{{ _ }}` matches and discards.
 - Typed placeholders, a fixed set: `word` (default: up to whitespace),
-  `int`, `number`, `mac`, `ip`, `hex`, `rest` (to end of line). Filters
+  `int`, `number`, `mac`, `ip`, `ipv4`, `hex`, `rest` (to end of line). Filters
   after `|`: `upper`, `lower`, `scale(0.001)`, `bits` (the number of bits
   set, an antenna mask as a count) and `join` (every match of a line that
   repeats within a record, as a list; a collector gets them comma
@@ -140,6 +146,18 @@ JSON.
 instance number, held for a day after the key disappears. When an object
 is full, the key seen longest ago gives up its number.
 
+No line is read more often than a report is sent: only its last reading
+of a window would travel, so an interval shorter than the window means
+once a window, taken as the window closes. A value is in the report for
+the window it was read in. With one-minute windows a line marked fifteen
+seconds is read and sent every minute; one read every five minutes is in
+every fifth report and skipped in the four between, and one read every
+three hours travels eight times a day. So slow facts (antenna chains, a network's name, the
+board's model) cost upload at their own pace, and every report is a whole
+snapshot of what it carries: nothing is a difference from an earlier
+report. An instance keeps its number, and counts in `NumberOfEntries`, in
+the windows between its readings, and a collector keeps what it last had.
+
 `bulkdata WiFi.Station.{mac}.Active present` reports whether each held
 instance was seen this window. One that went is still reported, with
 `Active` false and its key, until its number is given up, so a collector
@@ -176,11 +194,11 @@ Unchanged from what is built:
   the discovery's pattern before use.
 - Only the programs a pack names can run, and only reads: a pack is reviewed
   for that before it is accepted.
-- A pack runs only from the directory reflex's configuration file names,
-  or compiled into the binary. A collector cannot name one, and settings
-  fetched from a collector can switch collection lines off and change
-  their intervals, never add a line. Packs are not signed: the directory
-  is trusted as the configuration file is.
+- A pack runs only from the directories reflex's configuration file
+  names, or compiled into the binary. A collector cannot name one, and
+  settings fetched from a collector can switch collection lines off and
+  change their intervals, never add a line. Packs are not signed: a
+  directory is trusted as the configuration file is.
 
 ## 5. Builds and size
 

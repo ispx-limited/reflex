@@ -11,6 +11,7 @@ mod agent;
 mod bootstrap;
 mod caps;
 mod config;
+mod firewall;
 mod history;
 mod http;
 mod pack;
@@ -79,6 +80,16 @@ fn main() {
         }
     };
 
+    // A CA that does not parse stops the agent: going on would mean either
+    // reporting to a collector it cannot verify or trusting the public
+    // roots the setting exists to exclude.
+    if !cfg.bootstrap.collector_ca.is_empty() {
+        if let Err(e) = web::set_collector_ca(&cfg.bootstrap.collector_ca) {
+            eprintln!("reflex: {e}");
+            std::process::exit(1);
+        }
+    }
+
     // --once reports after one round of every target, for checking a setup.
     let once_window = cfg
         .target
@@ -117,7 +128,23 @@ fn main() {
             agent.lock().unwrap().collector.status = p.status;
         }
     }
-    let pack = start_pack(&agent.lock().unwrap().config.bootstrap.pack);
+    let pack = {
+        let cfg = agent.lock().unwrap().config.clone();
+        // --once reads everything once and reports; a running agent reads
+        // each line once a window from its first window on.
+        let window = if once { 0 } else { cfg.window_seconds };
+        start_pack(&cfg.bootstrap.pack, window)
+    };
+    // The gateway's firewall, opened for where the agent talks to before
+    // the first window has anything to send.
+    let mut firewall = {
+        let cfg = agent.lock().unwrap().config.clone();
+        let mut hook = firewall::Hook::new(&cfg.bootstrap.firewall_command);
+        if let Some(h) = hook.as_mut() {
+            h.sync(firewall::destinations(&cfg, &collector_wanted(&cfg), &[]));
+        }
+        hook
+    };
     loop {
         let window = if once {
             once_window
@@ -130,7 +157,7 @@ fn main() {
         // command and a Controller's Get must not wait for it.
         let collected = pack
             .as_ref()
-            .map(|p| std::sync::Arc::new(p.lock().unwrap().close(end)));
+            .map(|p| std::sync::Arc::new(p.lock().unwrap().close(end, window.as_secs())));
         let (closed, notices, history) = {
             let mut a = agent.lock().unwrap();
             let (c, n) = a.close_window(end, collected);
@@ -171,6 +198,13 @@ fn main() {
         // A Set may change the collector, and so may the bootstrap
         // command, whose URL the ACS can replace or rotate at any time.
         let want = collector_wanted(&closed.config);
+        if let Some(h) = firewall.as_mut() {
+            h.sync(firewall::destinations(
+                &closed.config,
+                &want,
+                &firewall::used(&closed.targets),
+            ));
+        }
         repoint(&mut pusher, &want);
         let from_command = !closed.config.bootstrap.collector_url_command.is_empty();
         let mut state = match pusher.as_mut() {
@@ -319,14 +353,25 @@ fn sleep_or_stop(window: Duration) -> bool {
 /// configuration file names, comma separated, else those compiled into
 /// the build. Their collection runs on its own thread; the window loop
 /// takes their values when a window closes.
-fn start_pack(dirs: &str) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner::Runner>>> {
+fn start_pack(
+    dirs: &str,
+    window_s: u64,
+) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner::Runner>>> {
     let packs: Result<Vec<_>, String> = if dirs.trim().is_empty() {
         pack::embedded::packs().into_iter().collect()
     } else {
         dirs.split(',')
             .map(str::trim)
             .filter(|d| !d.is_empty())
-            .map(pack::runner::Pack::load)
+            .map(|d| {
+                // A directory, or the name of a pack compiled in.
+                if d.contains('/') {
+                    pack::runner::Pack::load(d)
+                } else {
+                    pack::embedded::named(d)
+                        .unwrap_or_else(|| Err(format!("this build carries no pack named {d}")))
+                }
+            })
             .collect()
     };
     match packs.and_then(pack::runner::Pack::merge) {
@@ -336,7 +381,9 @@ fn start_pack(dirs: &str) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner
                 p.recipe.name,
                 p.templates.len()
             );
-            let r = std::sync::Arc::new(std::sync::Mutex::new(pack::runner::Runner::new(p)));
+            let r = std::sync::Arc::new(std::sync::Mutex::new(
+                pack::runner::Runner::new(p).reading_once_per(window_s),
+            ));
             pack::runner::spawn(r.clone());
             Some(r)
         }

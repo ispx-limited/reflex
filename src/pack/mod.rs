@@ -121,7 +121,7 @@ fn run_once(dir: &str) -> i32 {
     };
     let mut r = runner::Runner::new(pack);
     r.tick(0);
-    for (k, v) in r.close(0) {
+    for (k, v) in r.close(0, 0) {
         println!("{k} = {v}");
     }
     0

@@ -25,8 +25,12 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// firmware data-model clients print a value.
 pub fn collector_url(argv: &[String]) -> Option<String> {
     let (program, args) = argv.split_first()?;
+    // The same clean environment a pack's commands get: nothing of
+    // reflex's own leaks into a program the configuration file names.
     let mut child = Command::new(program)
         .args(args)
+        .env_clear()
+        .env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

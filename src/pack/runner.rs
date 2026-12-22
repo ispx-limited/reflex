@@ -6,7 +6,7 @@
 //! window's total and is cleared when the window closes. Collection runs
 //! on its own thread, so a slow tool never delays a probe or the report.
 
-use super::outputs::{render, Outputs, Slots};
+use super::outputs::{render_read, Outputs, Slots};
 use super::recipe::{Action, Item, Recipe};
 use super::run::{resolve, run};
 use super::template::{Parsed, Record, Template};
@@ -110,6 +110,9 @@ struct State {
     due: u64,
     mark: Option<Mark>,
     latest: Parsed,
+    /// Read since the last window closed: its values go in that window's
+    /// report, and not again until it is read again.
+    read: bool,
     /// Why the last collection failed: `NotFound`, `Exit`, `Timeout` or
     /// `Unreadable`.
     failed: Option<&'static str>,
@@ -130,6 +133,9 @@ pub struct Runner {
     window: Window,
     slots: Slots,
     error: Option<String>,
+    /// The report window, in seconds: no item is read more often than a
+    /// report is sent, since only its latest reading would travel.
+    floor: u64,
 }
 
 fn now_s() -> u64 {
@@ -147,9 +153,17 @@ impl Runner {
             window: Window::default(),
             slots: Slots::default(),
             error: None,
+            floor: 0,
         };
         r.discover();
         r
+    }
+
+    /// Reads no item more often than every `window_s` seconds, from the
+    /// first reading on; `close` keeps it in step with the window after.
+    pub fn reading_once_per(mut self, window_s: u64) -> Runner {
+        self.floor = window_s;
+        self
     }
 
     /// Lists the items afresh (an interface may have come up), keeping the
@@ -166,6 +180,7 @@ impl Runner {
                             due: 0,
                             mark: None,
                             latest: Parsed::default(),
+                            read: false,
                             failed: None,
                         }),
                     }
@@ -191,7 +206,7 @@ impl Runner {
             };
             self.window.collect_ms += started.elapsed().as_millis() as u64;
             let s = &mut self.states[i];
-            s.due = now + s.item.every_s;
+            s.due = now + s.item.every_s.max(self.floor);
             s.mark = mark;
             s.failed = failed;
             let Some(t) = self.pack.template(s.item.template()) else {
@@ -229,6 +244,7 @@ impl Runner {
                 .0
                 .retain(|(b, _)| !t.counts.iter().any(|(c, _)| c == b));
             s.latest = parsed;
+            s.read = true;
         }
         self.states
             .iter()
@@ -238,24 +254,34 @@ impl Runner {
             .max(1)
     }
 
-    /// Closes the window: the pack's values as (path, value) pairs, the
-    /// window's counts included and then cleared.
-    pub fn close(&mut self, now: u64) -> Vec<(String, Value)> {
-        let mut records: Vec<(String, Record)> = Vec::new();
-        for s in &self.states {
+    /// Closes the window: the values of the items read in it as (path,
+    /// value) pairs, the window's counts included and then cleared. An
+    /// item read every five minutes is in every fifth one-minute window,
+    /// not all of them.
+    ///
+    /// Whatever is due is read first, so a reading is as old as the
+    /// commands took and no older; `window_s` is the window's length, and
+    /// from here on nothing is read more often than that.
+    pub fn close(&mut self, now: u64, window_s: u64) -> Vec<(String, Value)> {
+        self.floor = window_s;
+        self.tick(now);
+        let mut records: Vec<(String, Record, bool)> = Vec::new();
+        for s in &mut self.states {
             for (b, recs) in &s.latest.0 {
-                records.extend(recs.iter().map(|r| (b.clone(), r.clone())));
+                records.extend(recs.iter().map(|r| (b.clone(), r.clone(), s.read)));
             }
+            s.read = false;
         }
         for (c, _, n, r) in self.window.counts.drain(..) {
             let mut r = r;
             r.insert(c.clone(), json!(n));
-            records.push((c, r));
+            records.push((c, r, true));
         }
-        let mut params = render(&self.pack.outputs, &records, &mut self.slots, now);
+        let mut params = render_read(&self.pack.outputs, &records, &mut self.slots, now);
         let failed: Vec<String> = self
             .states
             .iter()
+            .filter(|s| !s.item.optional)
             .filter_map(|s| s.failed.map(|why| format!("{}:{why}", s.item.id)))
             .collect();
         let status = match (&self.error, failed.len()) {
@@ -303,6 +329,10 @@ fn collect(
             Ok(f) => {
                 let mut s = String::new();
                 let ok = f.take(limit as u64).read_to_string(&mut s).is_ok();
+                // A device-tree string ends in a NUL, which is not part
+                // of what it says.
+                let end = s.trim_end_matches('\0').len();
+                s.truncate(end);
                 (s, (!ok).then_some("Unreadable"), None)
             }
             Err(_) => (String::new(), Some("Unreadable"), None),
@@ -460,7 +490,7 @@ mod tests {
             .write_all(b"STA 02:00:00:00:00:01 gone\n")
             .unwrap();
         r.tick(30);
-        let p = r.close(60);
+        let p = r.close(60, 0);
         let get = |k: &str| p.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
         assert_eq!(get("WiFi.Radio.1.Busy"), Some(json!(7)));
         assert_eq!(
@@ -469,7 +499,7 @@ mod tests {
             "counts add up across the window"
         );
         assert_eq!(get("Pack.Status"), Some(json!("Collecting")));
-        let p = r.close(120);
+        let p = r.close(120, 0);
         let get = |k: &str| p.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
         assert_eq!(
             get("WiFi.Station.1.Gone"),
@@ -478,6 +508,89 @@ mod tests {
         );
         assert_eq!(get("WiFi.StationNumberOfEntries"), Some(json!(0)));
         std::fs::remove_file(&log).ok();
+    }
+
+    #[test]
+    fn a_line_is_read_once_a_window_and_sent_in_the_window_it_was_read_in() {
+        let pack = Pack::compile(
+            "cpecontainers-recipe 1\nname t\neach R list wl0\nrun chanim.${R} 15 5 echo busy 7\nrun chains.${R} 300 5 echo chains 4\n",
+            &[
+                ("chanim", "busy {{ busy | int }}"),
+                ("chains", "chains {{ chains | int }}"),
+            ],
+            "bulkdata WiFi.Radio.{R}.Busy record.busy\nbulkdata WiFi.Radio.{R}.Chains record.chains\n",
+        )
+        .unwrap();
+        let mut r = Runner::new(pack).reading_once_per(60);
+        let has = |p: &[(String, Value)], k: &str| p.iter().any(|(x, _)| x == k);
+        let fast_due = |r: &Runner| {
+            r.states
+                .iter()
+                .find(|s| s.item.id.starts_with("chanim"))
+                .unwrap()
+                .due
+        };
+
+        // The pack's own thread reads at start; the first window carries
+        // everything.
+        r.tick(0);
+        r.tick(15);
+        assert_eq!(
+            fast_due(&r),
+            60,
+            "from the first window on, not read mid-window"
+        );
+        let first = r.close(60, 60);
+        assert!(has(&first, "WiFi.Radio.1.Busy") && has(&first, "WiFi.Radio.1.Chains"));
+        assert_eq!(
+            fast_due(&r),
+            120,
+            "a 15 s line is next read when the next window closes"
+        );
+
+        // Ticks inside the window read nothing: only the last reading of
+        // a window would be sent.
+        for close in [120, 180, 240] {
+            for t in [close - 45, close - 30, close - 15] {
+                r.tick(t);
+                assert_eq!(fast_due(&r), close, "not read mid-window");
+            }
+            let p = r.close(close, 60);
+            assert!(has(&p, "WiFi.Radio.1.Busy"), "read as the window closes");
+            assert!(
+                !has(&p, "WiFi.Radio.1.Chains"),
+                "a 300 s line is skipped in the windows between"
+            );
+            assert_eq!(
+                p.iter()
+                    .find(|(x, _)| x == "WiFi.RadioNumberOfEntries")
+                    .map(|(_, v)| v.clone()),
+                Some(json!(1)),
+                "and its radio is still there"
+            );
+        }
+        let fifth = r.close(300, 60);
+        assert!(
+            has(&fifth, "WiFi.Radio.1.Chains"),
+            "and read again at its own interval"
+        );
+    }
+
+    #[test]
+    fn an_optional_item_that_fails_is_not_a_failed_item() {
+        let pack = Pack::compile(
+            "cpecontainers-recipe 1\nname t\nread up 60 /proc/uptime\noptional read speed 60 /nonexistent/speed\n",
+            &[("up", "{{ up | number }} {{ _ }}"), ("speed", "{{ speed | int }}")],
+            "bulkdata Up record.up\nbulkdata Speed record.speed\n",
+        )
+        .unwrap();
+        let mut r = Runner::new(pack);
+        let p = r.close(60, 0);
+        let get = |k: &str| p.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+        assert_eq!(get("Pack.Status"), Some(json!("Collecting")));
+        assert_eq!(get("Pack.ItemsFailed"), Some(json!(0)));
+        assert_eq!(get("Pack.FailedItems"), Some(json!("")));
+        assert!(get("Speed").is_none());
     }
 
     #[test]
@@ -490,7 +603,7 @@ mod tests {
         .unwrap();
         let mut r = Runner::new(pack);
         r.tick(0);
-        let p = r.close(60);
+        let p = r.close(60, 0);
         let get = |k: &str| p.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
         assert_eq!(get("Pack.Status"), Some(json!("Error_Partial")));
         assert_eq!(get("Pack.ItemsFailed"), Some(json!(3)));

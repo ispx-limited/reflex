@@ -105,6 +105,7 @@ enum Ty {
     Number,
     Mac,
     Ip,
+    Ipv4,
     Hex,
     Percent,
     Phrase,
@@ -234,6 +235,7 @@ fn placeholder(body: &str, at: usize) -> Result<Seg, Error> {
             "number" => Ty::Number,
             "mac" => Ty::Mac,
             "ip" => Ty::Ip,
+            "ipv4" => Ty::Ipv4,
             "hex" => Ty::Hex,
             "percent" => Ty::Percent,
             "phrase" => Ty::Phrase,
@@ -271,7 +273,7 @@ fn placeholder(body: &str, at: usize) -> Result<Seg, Error> {
                     return err(
                         at,
                         format!(
-                            "unknown type or filter {p:?} (types: word int number mac ip hex percent phrase rest; filters: upper lower scale(x) bits join set(x))"
+                            "unknown type or filter {p:?} (types: word int number mac ip ipv4 hex percent phrase rest; filters: upper lower scale(x) bits join set(x))"
                         ),
                     )
                 }
@@ -668,6 +670,7 @@ fn candidates(ty: Ty, s: &[u8], pos: usize) -> Vec<usize> {
             Ty::Number | Ty::Percent => b.is_ascii_digit() || b"-+.%".contains(&b),
             Ty::Mac => b.is_ascii_hexdigit() || b == b':' || b == b'-',
             Ty::Ip => b.is_ascii_hexdigit() || b == b':' || b == b'.',
+            Ty::Ipv4 => b.is_ascii_digit() || b == b'.',
             Ty::Hex => b.is_ascii_hexdigit() || b == b'x' || b == b'X',
             Ty::Word => !b.is_ascii_whitespace(),
             Ty::Phrase | Ty::Rest => true,
@@ -758,6 +761,12 @@ fn value(ty: Ty, raw: &str, filters: &[Filter]) -> Option<Value> {
         }
         Ty::Ip => {
             if raw.parse::<std::net::IpAddr>().is_err() {
+                return None;
+            }
+            Value::String(raw.to_string())
+        }
+        Ty::Ipv4 => {
+            if raw.parse::<std::net::Ipv4Addr>().is_err() {
                 return None;
             }
             Value::String(raw.to_string())

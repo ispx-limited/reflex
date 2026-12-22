@@ -1,0 +1,19 @@
+AMPDU queue 02:00:00:00:00:01
+ tid:(AC)    rqstd,  stored, dropped, retried, rtsfail,rtrydrop, psretry,    acked,utlsn,data Mbits, phy Mbits,mcs l/m/h, bw MHz, %sgi,%nss 1/2/3/4,  %air, %effcy  (v7)
+  00: BE         1,       1,       0,       0,       0,       0,       0,        1,    1,      0.00,    130.00,  5/ 5/ 5,   20.0,  100,  -/XX/ -/ -,   0.0,    1.0
+
+NAR queue 02:00:00:00:00:01
+ tid:(AC)    rqstd,  stored, dropped, retried, rtsfail,rtrydrop, psretry,    acked,utlsn,data Mbits, phy Mbits,mcs l/m/h, bw MHz, %sgi,%nss 1/2/3/4,  %air, %effcy  (v7)
+  00: BE         0,       0,       0,       0,       0,       0,       0,        1,    0,      0.00,      1.00,        -,    0.0,  0.0,  -/ -/ -/ -,   0.0,    0.0
+
+AMPDU queue 02:00:00:00:00:02
+ tid:(AC)    rqstd,  stored, dropped, retried, rtsfail,rtrydrop, psretry,    acked,utlsn,data Mbits, phy Mbits,mcs l/m/h, bw MHz, %sgi,%nss 1/2/3/4,  %air, %effcy  (v7)
+  00: BE       768,     768,       0,     488,       6,       0,       0,      768,  162,      0.78,     68.34,  4/ 7/ 7,   20.0,  0.0, XX/ -/ -/ -,   2.2,   53.2
+
+NAR queue 02:00:00:00:00:02
+ tid:(AC)    rqstd,  stored, dropped, retried, rtsfail,rtrydrop, psretry,    acked,utlsn,data Mbits, phy Mbits,mcs l/m/h, bw MHz, %sgi,%nss 1/2/3/4,  %air, %effcy  (v7)
+
+common queue (aux)
+ tid:(AC)    rqstd,  stored, dropped, retried, rtsfail,rtrydrop, psretry,    acked,utlsn,data Mbits, phy Mbits,%nss 1/2/3/4,  %air, %effcy  (v7)
+  00: BE         6,       6,       0,       0,       0,       0,       0,        2,    1,      0.00,     33.00, XX/ -/ -/ -,   0.0,    3.7
+  07: VO         2,       2,       0,       0,       0,       0,       0,        0,    1,      0.00,      0.00,  -/ -/ -/ -,   0.0,    0.0

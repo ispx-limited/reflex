@@ -18,6 +18,7 @@ per antenna noise floor: {{ noise_dbm | int }} {{ _ | rest }}
 tx pkts retries: {{ retries | int }}
 tx pkts retry exhausted: {{ retries_exhausted | int }}
 rx total pkts retried: {{ rx_retried | int }}
+NSS{{ _ | int }} Tx: 0-{{ max_mcs | int | join }} {{ _ | rest }}
 smoothed rssi: {{ signal_dbm | int }}
 tx nrate
 {{ mode | upper }} mcs {{ mcs | int }} Nss {{ nss | int }} {{ _ | rest }}

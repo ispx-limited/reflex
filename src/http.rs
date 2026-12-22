@@ -140,6 +140,7 @@ impl Pusher {
             method: "GET",
             headers: &headers,
             body: &[],
+            collector: true,
         };
         match web::fetch_body(&self.url, Duration::from_secs(10), &req) {
             Ok((200, body)) => match serde_json::from_slice(&body) {
@@ -171,6 +172,7 @@ fn post(url: &Url, token: &str, body: &str) -> io::Result<()> {
         method: "POST",
         headers: &headers,
         body: body.as_bytes(),
+        collector: true,
     };
     match web::fetch(url, AddrFamily::Any, 0, Duration::from_secs(10), &req) {
         Ok(p) if (200..300).contains(&p.status) => Ok(()),

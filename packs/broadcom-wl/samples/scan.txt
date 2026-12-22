@@ -1,0 +1,25 @@
+SSID: "NEIGHBOUR-01"
+BSSID: 02:00:00:00:01:01        chanspec: 0x1804
+RSSI: -81 dBm   Type: 802.11G
+timestamp: 1797905794
+SSID: "NEIGHBOUR-02"
+BSSID: 02:00:00:00:01:02        chanspec: 0x100b
+RSSI: -68 dBm   Type: 802.11G
+timestamp: 1797905975
+SSID: "NEIGHBOUR-03"
+BSSID: 02:00:00:00:01:03        chanspec: 0x100b
+RSSI: -67 dBm   Type: 802.11G
+timestamp: 1797905975
+SSID: "NEIGHBOUR-04"
+BSSID: 02:00:00:00:01:04        chanspec: 0x1001
+RSSI: -86 dBm   Type: 802.11G
+timestamp: 1797906036
+SSID: "NEIGHBOUR-05"
+BSSID: 02:00:00:00:01:05        chanspec: 0x1001
+RSSI: -78 dBm   Type: 802.11G
+timestamp: 1797906036
+SSID: "NEIGHBOUR-06"
+BSSID: 02:00:00:00:01:06        chanspec: 0x1001
+RSSI: -80 dBm   Type: 802.11G
+timestamp: 1797906036
+do_dump_scan_results ifname:wl1 bss count is:6

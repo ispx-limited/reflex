@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The memory soak, nightly and on demand as well as on a release.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,6 +42,17 @@ jobs:
             # 3 MB is the ceiling for one binary.
             [ "$size" -le 3000000 ] || { echo "$f is over the 3 MB budget"; exit 1; }
           done
+      # The agent in a container with a small gateway's memory limit and
+      # a hundred Wi-Fi clients, long enough for its history to reach its
+      # budget: an out-of-memory kill fails the build before a gateway
+      # finds it. scripts/soak.sh says how. Twelve minutes, so it gates a
+      # release (the Release PR), and runs nightly and on demand, and is
+      # not in the way of every pull request.
+      - name: Memory under a gateway's limit
+        if: >-
+          github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+          startsWith(github.head_ref, 'release-please--')
+        run: scripts/soak.sh out/reflex-x86_64-unknown-linux-musl 12 100 8000k
 
   data-model:
     runs-on: ubuntu-latest
