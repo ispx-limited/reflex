@@ -9,6 +9,8 @@ each BSS match /sys/class/net/wl* 4
 run sta.${BSS} 15 5 wl -i ${BSS} sta_info all
 run map.${BSS} 300 5 wl -i ${BSS} map
 run ssid.${BSS} 300 5 wl -i ${BSS} ssid
+run auth.${BSS} 300 5 wl -i ${BSS} wpa_auth
+run bss.${BSS} 300 5 wl -i ${BSS} bss
 run airtime.${RADIO} 15 5 wl -i ${RADIO} bs_data
 run chanim.${RADIO} 15 5 wl -i ${RADIO} chanim_stats
 run dfs.${RADIO} 60 5 wl -i ${RADIO} dfs_status_all
@@ -16,6 +18,9 @@ run counters.${RADIO} 15 5 wl -i ${RADIO} counters
 run tempsense.${RADIO} 60 5 wl -i ${RADIO} phy_tempsense
 run txchain.${RADIO} 300 5 wl -i ${RADIO} txchain
 run rxchain.${RADIO} 300 5 wl -i ${RADIO} rxchain
-run acs.${RADIO} 300 10 acs_cli2 -i ${RADIO} -R
-follow syslog 15 /var/log/messages
+run chaninfo.${RADIO} 3600 5 wl -i ${RADIO} chan_info
+# Not every firmware lends an app the channel daemon's tool or the system
+# log; where it does not, that is not a failure.
+optional run acs.${RADIO} 300 10 acs_cli2 -i ${RADIO} -R
+optional follow syslog 15 /var/log/messages
 limit 131072

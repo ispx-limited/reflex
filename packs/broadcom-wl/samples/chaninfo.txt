@@ -1,0 +1,7 @@
+Channel 36	5G Band
+Channel 40	5G Band
+Channel 44	5G Band
+Channel 48	5G Band
+Channel 52	5G Band, RADAR Sensitive
+Channel 56	5G Band, RADAR Sensitive
+Channel 100	5G Band, RADAR Sensitive, Passive

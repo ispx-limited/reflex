@@ -27,3 +27,28 @@ Edited beyond that, to exercise the templates, and marked as such:
 - `sta-ht.txt` is an 802.11n client (its rate is written `mcs index 15`),
   from the same gateway, MAC replaced. The capture's first line read
   `data[VER 8]`, leftover terminal output; the sample starts `[VER 8]`.
+
+## Queues and the channel daemon's survey
+
+Captured on 2026-12-22 from a second production gateway on `wl` 17.10.369,
+every MAC, BSSID and SSID replaced (`02:00:00:00:00:NN` for clients,
+`02:00:00:00:01:NN` and `NEIGHBOUR-NN` for neighbours).
+
+- `pktq.txt`: `wl -i wl1 pktq_stats a:MAC` and `n:MAC` for two clients,
+  then `wl -i wl1 pktq_stats` (the common queue). The figures are for the
+  time since the previous read of the same queue: the first read only
+  starts the count, and a client with no traffic in between prints the
+  header alone. The second client's AMPDU queue carried traffic.
+- `scan.txt`: `acs_cli2 -i wl1 dump scanresults`, the neighbours the
+  channel daemon last heard, each with its chanspec and signal.
+- `scanbss.txt`: `acs_cli2 -i wl1 dump bss`, neighbours per channel by how
+  they overlap it. The header names six columns and each row prints
+  seven, as captured.
+- `candidate.txt`: `acs_cli2 -i wl1 dump candidate`, the daemon's score of
+  each channel. Cut to the three channels it judged valid and one it ruled
+  out for overlap; the others read the same as that one.
+- `acschanim.txt`: `acs_cli2 -i wl1 dump chanim`, airtime and noise for
+  every channel of the band, not only the one in use.
+
+`wl scanresults` answers `Not Found` on this firmware; the daemon's dump is
+the scan.

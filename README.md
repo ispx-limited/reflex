@@ -72,7 +72,9 @@ new chipset or a new command is writing a pack, not a release. See
 
 [`packs/broadcom-wl`](packs/broadcom-wl/) reads a Broadcom radio through
 `wl`: channel use and interference, noise, temperature, antenna chains,
-counters, each client's signal, rates and capabilities, and which clients
+counters, each client's signal, rates and capabilities (the best MCS it
+takes included), each network's security and whether it is up, the
+channels a radio may use and must watch for radar on, and which clients
 are extenders on a backhaul network. `reflex pack test packs/broadcom-wl`
 checks its templates against the captured samples in `samples/`.
 
@@ -89,12 +91,24 @@ Two ways to run it on a gateway with a Broadcom radio and `wl` on the path:
 
 Only the configuration file can name a pack, since a pack runs programs.
 
+Each line of a pack's recipe has its own interval, never shorter in
+effect than the window, and a value is sent in the report for the window
+it was read in: a client's signal every window, a radio's antenna chains
+every fifth, a board's model a few times a day. A collector keeps the last value it had for anything a report
+leaves out.
+
 [`packs/linux`](packs/linux/) is compiled into every build and runs beside
 any other: the gateway's memory, CPU time, load and uptime from the
-kernel's own files, and the agent's own resident memory. A container that
-shares the host's `/proc` reports the gateway's figures. Name several pack
-directories comma separated, `"Pack": "/etc/reflex/packs/broadcom-wl,/etc/reflex/packs/linux"`;
-they collect as one and report as one `Pack`.
+kernel's own files, every network interface's counters and link state
+(the wired ports and the WAN), a wired port's speed and duplex, each
+bridge's forwarding table (which client is behind which port), what the gateway is as far as the kernel
+says (kernel version, processor, board model where there is one), and the
+agent's own resident memory. A container that
+shares the host's `/proc` reports the gateway's figures. Name several
+packs comma separated, each a directory or the name of one compiled into
+the build, `"Pack": "broadcom-wl,linux,/etc/reflex/packs/mine"`; they
+collect as one and report as one `Pack`.
+
 
 ## Where it can measure
 
@@ -133,6 +147,42 @@ applies within one window, a rotation of credentials alone keeps the
 agent's place in its history, and no URL means no push. `Bootstrap` is
 read from the configuration file only. It is not in the data model, so a
 USP Controller cannot set a command.
+
+### A collector on a private address
+
+A collector reached by a private address, or by a name only the
+operator's network resolves, has no certificate a public CA would issue.
+`Bootstrap.CollectorCA` takes the operator's own CA as PEM:
+
+```json
+{ "Bootstrap": { "CollectorCA": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n" } }
+```
+
+With it set, the collector is verified against that CA and nothing else,
+so no public CA can stand in for it; probes of `https://` targets still
+use the public roots. A CA that does not parse stops the agent at start.
+Like the rest of `Bootstrap` it comes from the configuration file only.
+It needs a build with TLS, which every released build has.
+
+### A gateway whose firewall has to be asked
+
+Some gateways keep an app behind the gateway's own firewall and lend it a
+tool to ask for openings. `Bootstrap.FirewallCommand` names a command the
+agent tells where it talks to, so the firewall is opened for those
+destinations and no others:
+
+```json
+{ "Bootstrap": { "FirewallCommand": ["/usr/libexec/reflex-firewall"] } }
+```
+
+The command gets the whole list on its standard input, one destination a
+line (`tcp ADDRESS PORT`, `udp ADDRESS PORT`, `icmp ADDRESS`,
+`trace ADDRESS`), at start and whenever the list changes: a target added
+or removed, a collector that moved, a name that resolves elsewhere. It
+replaces what it opened before. A target reached by a name that moves
+between addresses can lose a window's probes until the next list; targets
+with fixed addresses do not. The command is the gateway package's; the
+agent knows no vendor's tool.
 
 ### What the collector tells the agent
 

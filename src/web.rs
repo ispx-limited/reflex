@@ -205,12 +205,17 @@ pub struct Request<'a> {
     /// Extra header lines, each ending in CRLF.
     pub headers: &'a str,
     pub body: &'a [u8],
+    /// A request to the collector: verified against the operator's CA
+    /// when the configuration file gives one (`set_collector_ca`).
+    #[cfg_attr(not(feature = "tls"), allow(dead_code))]
+    pub collector: bool,
 }
 
 pub const GET: Request<'static> = Request {
     method: "GET",
     headers: "",
     body: &[],
+    collector: false,
 };
 
 enum Conn {
@@ -275,6 +280,40 @@ fn tls_config() -> std::sync::Arc<rustls::ClientConfig> {
             )
         })
         .clone()
+}
+
+#[cfg(feature = "tls")]
+static COLLECTOR_CONFIG: std::sync::OnceLock<std::sync::Arc<rustls::ClientConfig>> =
+    std::sync::OnceLock::new();
+
+/// Trusts the PEM certificates in `pem`, and nothing else, for requests
+/// marked `collector`. Called once at start, from the configuration file.
+#[cfg(feature = "tls")]
+pub fn set_collector_ca(pem: &str) -> Result<(), String> {
+    use rustls::pki_types::pem::PemObject;
+    let mut roots = rustls::RootCertStore::empty();
+    for cert in rustls::pki_types::CertificateDer::pem_slice_iter(pem.as_bytes()) {
+        let cert = cert.map_err(|e| format!("CollectorCA: {e}"))?;
+        roots.add(cert).map_err(|e| format!("CollectorCA: {e}"))?;
+    }
+    if roots.is_empty() {
+        return Err("CollectorCA holds no certificate".into());
+    }
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| format!("CollectorCA: {e}"))?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    COLLECTOR_CONFIG
+        .set(std::sync::Arc::new(config))
+        .map_err(|_| "CollectorCA is set once".to_string())
+}
+
+#[cfg(not(feature = "tls"))]
+pub fn set_collector_ca(_pem: &str) -> Result<(), String> {
+    Err("CollectorCA needs a build with TLS".into())
 }
 
 /// Sends `req` to `url` over `family` and reads the whole response,
@@ -356,7 +395,11 @@ fn exchange(
                 Ok(n) => n,
                 Err(e) => return Err(failed("Error_TLS", e, p)),
             };
-            let mut c = match rustls::ClientConnection::new(tls_config(), name) {
+            let config = match COLLECTOR_CONFIG.get() {
+                Some(c) if req.collector => c.clone(),
+                _ => tls_config(),
+            };
+            let mut c = match rustls::ClientConnection::new(config, name) {
                 Ok(c) => c,
                 Err(e) => return Err(failed("Error_TLS", e, p)),
             };
@@ -560,6 +603,7 @@ mod tests {
             method: "GET",
             headers: "Authorization: Bearer t\r\n",
             body: &[],
+            collector: false,
         };
         fetch(&url, AddrFamily::Any, 0, Duration::from_secs(3), &own).unwrap();
         let got = seen.join().unwrap();
@@ -632,5 +676,20 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(f.status, "Error_Other");
+    }
+}
+
+#[cfg(all(test, feature = "tls"))]
+mod collector_ca_tests {
+    #[test]
+    fn a_ca_that_is_not_one_is_refused() {
+        assert!(super::set_collector_ca("")
+            .unwrap_err()
+            .contains("no certificate"));
+        assert!(super::set_collector_ca("not pem at all")
+            .unwrap_err()
+            .contains("no certificate"));
+        let broken = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n";
+        assert!(super::set_collector_ca(broken).is_err());
     }
 }

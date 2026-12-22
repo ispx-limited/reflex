@@ -37,6 +37,9 @@ bulkdata WiFi.Radio.{RADIO}.DisassocsSent record.tx_disassoc
 bulkdata WiFi.Radio.{RADIO}.DisassocsReceived record.rx_disassoc
 bulkdata WiFi.Radio.{RADIO}.TxPER record.tx_per
 bulkdata WiFi.Radio.{RADIO}.DFSChanspec dfs.chanspec
+# The channels the radio may use, and those it must watch for radar on.
+bulkdata WiFi.Radio.{RADIO}.Channels record.channels
+bulkdata WiFi.Radio.{RADIO}.RadarChannels record.radar_channels
 
 # Networks, by interface: what each is for, so a collector can tell an
 # extender on a backhaul network from a client.
@@ -44,6 +47,8 @@ bulkdata WiFi.BSS.{BSS}.Name record.BSS
 bulkdata WiFi.BSS.{BSS}.SSID record.ssid
 bulkdata WiFi.BSS.{BSS}.MultiAP record.map
 bulkdata WiFi.BSS.{BSS}.Role record.role
+bulkdata WiFi.BSS.{BSS}.Security record.security
+bulkdata WiFi.BSS.{BSS}.Status record.bss_state
 
 # Clients, by MAC, whichever command saw them.
 bulkdata WiFi.Station.{mac}.MACAddress station.mac
@@ -61,6 +66,10 @@ bulkdata WiFi.Station.{mac}.TxMCS station.mcs
 bulkdata WiFi.Station.{mac}.TxNSS station.nss
 bulkdata WiFi.Station.{mac}.Bandwidth station.bandwidth_mhz
 bulkdata WiFi.Station.{mac}.MaxRate station.max_rate_mbps
+# The best MCS the client takes, one a spatial stream, 802.11ax first and
+# then 802.11be where it has both: "11,11" is two streams up to MCS 11,
+# "11,11,13,13" the same client up to MCS 13 in 802.11be.
+bulkdata WiFi.Station.{mac}.MaxMCS station.max_mcs
 bulkdata WiFi.Station.{mac}.TxRate station.tx_rate_kbps
 bulkdata WiFi.Station.{mac}.RxRate station.rx_rate_kbps
 bulkdata WiFi.Station.{mac}.BytesSent station.tx_bytes

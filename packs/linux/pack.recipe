@@ -9,3 +9,32 @@ read stat 60 /proc/stat
 read loadavg 60 /proc/loadavg
 read uptime 60 /proc/uptime
 read agent 60 /proc/self/status
+# Every network interface's counters and whether its link is up: the
+# wired ports and the WAN, which no Wi-Fi tool reports. Every five
+# minutes: a gateway has a few dozen interfaces, and usage reads well as
+# a rate over that.
+read netdev 300 /proc/net/dev
+each IF match /sys/class/net/* 4
+read link.${IF} 300 /sys/class/net/${IF}/operstate
+# What the gateway is, as far as the kernel says: its version, its
+# processor and, where the board has a device tree, its model. Facts that
+# do not change, read every three hours. The model line exists only where
+# the file does, so a board without one is not a failure.
+read kernel 10800 /proc/version
+read cpu 10800 /proc/cpuinfo
+read cpus 10800 /sys/devices/system/cpu/online
+each DT match /proc/device-tree/mode[l] 3
+read board.${DT} 10800 /proc/device-tree/${DT}
+# Which client is behind which port: each bridge's forwarding table, and
+# each port's number in it. How a wired client, or one behind an
+# extender, is placed. brctl is not on every gateway, hence optional.
+each BR match /sys/class/net/*/bridge 4
+optional run fdb.${BR} 300 5 brctl showmacs ${BR}
+each PORT match /sys/class/net/*/brport 4
+read brport.${PORT} 300 /sys/class/net/${PORT}/brport/port_no
+read brof.${PORT} 300 /sys/class/net/${PORT}/brport/bridge/uevent
+# A wired port's negotiated speed and duplex. A port with no link has
+# none to read, hence optional.
+each ETH match /sys/class/net/eth[0-9]* 4
+optional read speed.${ETH} 300 /sys/class/net/${ETH}/speed
+optional read duplex.${ETH} 300 /sys/class/net/${ETH}/duplex

@@ -18,3 +18,32 @@ bulkdata System.UpTime record.uptime_s
 # The agent's own resident memory and its peak, kB.
 bulkdata Agent.MemoryResident record.agent_resident_kb
 bulkdata Agent.MemoryPeak record.agent_peak_kb
+# Interfaces, by name: counters since the interface came up, and its
+# link. A collector draws the counters as rates.
+bulkdata Interface.{ifname}.Name interface.ifname
+bulkdata Interface.{ifname}.BytesReceived interface.rx_bytes
+bulkdata Interface.{ifname}.PacketsReceived interface.rx_packets
+bulkdata Interface.{ifname}.ErrorsReceived interface.rx_errors
+bulkdata Interface.{ifname}.DiscardsReceived interface.rx_dropped
+bulkdata Interface.{ifname}.BytesSent interface.tx_bytes
+bulkdata Interface.{ifname}.PacketsSent interface.tx_packets
+bulkdata Interface.{ifname}.ErrorsSent interface.tx_errors
+bulkdata Interface.{ifname}.DiscardsSent interface.tx_dropped
+bulkdata Interface.{IF}.Link record.link
+# What the gateway is: unchanging facts, sent a few times a day.
+bulkdata System.Kernel record.kernel
+bulkdata System.CPUModel record.cpu_model
+bulkdata System.CPUHardware record.cpu_hardware
+bulkdata System.CPUsOnline record.cpus_online
+bulkdata System.BoardModel record.board_model
+bulkdata Interface.{ETH}.Speed record.speed_mbps
+bulkdata Interface.{ETH}.Duplex record.duplex
+# A port's place in its bridge, and every MAC a bridge has seen with the
+# port number it is behind: join the two on the bridge and the number.
+bulkdata Interface.{PORT}.Bridge record.bridge
+# The port number is in hex here (0x3) and decimal in the table (3).
+bulkdata Interface.{PORT}.BridgePort record.port_no
+bulkdata Bridge.Host.{mac}.MACAddress fdb.mac
+bulkdata Bridge.Host.{mac}.Bridge fdb.BR
+bulkdata Bridge.Host.{mac}.Port fdb.port
+bulkdata Bridge.Host.{mac}.Local fdb.local

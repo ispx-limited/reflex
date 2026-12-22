@@ -1,6 +1,8 @@
 //! The packs a build carries in its binary (docs/packs.md, section 5):
 //! `linux` in every build, and a build named for a chipset's pack that pack
-//! too. A configuration file that names pack directories replaces them.
+//! too. A configuration file that names packs replaces them, each by
+//! directory or by the name of one compiled in (`named`), which is how a
+//! pack a build carries but does not run by default is turned on.
 
 use super::runner::Pack;
 
@@ -11,6 +13,15 @@ pub fn packs() -> Vec<Result<Pack, String>> {
         out.push(p);
     }
     out
+}
+
+/// The compiled-in pack called `name`, if this build carries it.
+pub fn named(name: &str) -> Option<Result<Pack, String>> {
+    match name {
+        "linux" => Some(linux()),
+        "broadcom-wl" => chipset(),
+        _ => None,
+    }
 }
 
 fn linux() -> Result<Pack, String> {
@@ -33,6 +44,35 @@ fn linux() -> Result<Pack, String> {
             (
                 "agent",
                 include_str!("../../packs/linux/templates/agent.tpl"),
+            ),
+            (
+                "netdev",
+                include_str!("../../packs/linux/templates/netdev.tpl"),
+            ),
+            ("link", include_str!("../../packs/linux/templates/link.tpl")),
+            (
+                "kernel",
+                include_str!("../../packs/linux/templates/kernel.tpl"),
+            ),
+            ("cpu", include_str!("../../packs/linux/templates/cpu.tpl")),
+            ("cpus", include_str!("../../packs/linux/templates/cpus.tpl")),
+            (
+                "board",
+                include_str!("../../packs/linux/templates/board.tpl"),
+            ),
+            ("fdb", include_str!("../../packs/linux/templates/fdb.tpl")),
+            (
+                "brport",
+                include_str!("../../packs/linux/templates/brport.tpl"),
+            ),
+            ("brof", include_str!("../../packs/linux/templates/brof.tpl")),
+            (
+                "speed",
+                include_str!("../../packs/linux/templates/speed.tpl"),
+            ),
+            (
+                "duplex",
+                include_str!("../../packs/linux/templates/duplex.tpl"),
             ),
         ],
         include_str!("../../packs/linux/outputs"),
@@ -85,6 +125,18 @@ fn chipset() -> Option<Result<Pack, String>> {
                 include_str!("../../packs/broadcom-wl/templates/ssid.tpl"),
             ),
             (
+                "auth",
+                include_str!("../../packs/broadcom-wl/templates/auth.tpl"),
+            ),
+            (
+                "bss",
+                include_str!("../../packs/broadcom-wl/templates/bss.tpl"),
+            ),
+            (
+                "chaninfo",
+                include_str!("../../packs/broadcom-wl/templates/chaninfo.tpl"),
+            ),
+            (
                 "sta",
                 include_str!("../../packs/broadcom-wl/templates/sta.tpl"),
             ),
@@ -100,4 +152,17 @@ fn chipset() -> Option<Result<Pack, String>> {
 #[cfg(not(feature = "pack-broadcom-wl"))]
 fn chipset() -> Option<Result<Pack, String>> {
     None
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_pack_is_found_by_name_only_if_the_build_carries_it() {
+        assert!(super::named("linux").unwrap().is_ok());
+        assert!(super::named("no-such-pack").is_none());
+        assert_eq!(
+            super::named("broadcom-wl").is_some(),
+            cfg!(feature = "pack-broadcom-wl")
+        );
+    }
 }

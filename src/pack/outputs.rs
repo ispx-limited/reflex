@@ -160,11 +160,33 @@ impl Slots {
     }
 }
 
-/// Renders records as (path, value) pairs. `records` lists every record
-/// of every collection item as (block, record).
+/// Renders records as (path, value) pairs, every one of them read this
+/// window. `records` lists every record of every collection item as
+/// (block, record).
+#[cfg(test)]
 pub fn render(
     out: &Outputs,
     records: &[(String, Record)],
+    slots: &mut Slots,
+    now: u64,
+) -> Vec<(String, Value)> {
+    let all: Vec<(String, Record, bool)> = records
+        .iter()
+        .map(|(b, r)| (b.clone(), r.clone(), true))
+        .collect();
+    render_read(out, &all, slots, now)
+}
+
+/// `render`, for records each marked with whether its item was read
+/// since the last window. Every record keeps its instance its number and
+/// counts as there, so an object read every five minutes is not gone in
+/// the four windows between; only a record read this window puts its
+/// values in the report. A value travels when it was read, at its own
+/// item's interval: a client's signal every window, a radio's antenna
+/// chains every fifth.
+pub fn render_read(
+    out: &Outputs,
+    records: &[(String, Record, bool)],
     slots: &mut Slots,
     now: u64,
 ) -> Vec<(String, Value)> {
@@ -179,8 +201,7 @@ pub fn render(
         }
     }
     for m in out.maps.iter().filter(|m| m.field != PRESENT) {
-        for (block, r) in records.iter().filter(|(b, _)| *b == m.block) {
-            let _ = block;
+        for (_, r, read) in records.iter().filter(|(b, _, _)| *b == m.block) {
             let Some(v) = r.get(&m.field) else { continue };
             // A list (a `join` placeholder) is one value to a collector.
             let v = &match v {
@@ -214,7 +235,7 @@ pub fn render(
                     format!("{}{n}{}", m.prefix, m.suffix)
                 }
             };
-            if !params.iter().any(|(p, _)| *p == path) {
+            if *read && !params.iter().any(|(p, _)| *p == path) {
                 params.push((path, v.clone()));
             }
         }

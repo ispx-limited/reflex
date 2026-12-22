@@ -40,6 +40,10 @@ pub struct Item {
     pub action: Action,
     /// The `each` values this item was made with, `[("RADIO", "wl0")]`.
     pub vars: Vec<(String, String)>,
+    /// From a line marked `optional`: one that may have nothing to read
+    /// on a given gateway (a port with no link has no speed), so its
+    /// failing is not reported as a failed item.
+    pub optional: bool,
 }
 
 impl Item {
@@ -64,6 +68,7 @@ enum Line {
         kind: &'static str,
         rest: Vec<String>,
         timeout_s: u64,
+        optional: bool,
     },
 }
 
@@ -119,6 +124,13 @@ impl Recipe {
         };
         for (n, l) in lines {
             let w: Vec<&str> = l.split_whitespace().collect();
+            let (optional, w) = match w.split_first() {
+                Some((&"optional", rest)) => (true, rest.to_vec()),
+                _ => (false, w),
+            };
+            if optional && !matches!(w.first(), Some(&"run" | &"read" | &"follow")) {
+                return Err(bad(n, "optional marks a run, read or follow line"));
+            }
             match w.as_slice() {
                 ["name", name] => r.name = (*name).to_string(),
                 ["limit", b] => {
@@ -148,6 +160,7 @@ impl Recipe {
                         kind: "run",
                         rest: cmd.iter().map(|s| s.to_string()).collect(),
                         timeout_s: secs(timeout, n, "the timeout")?,
+                        optional,
                     })
                 }
                 [kind @ ("read" | "follow"), id, every, path] => r.lines.push(Line::Item {
@@ -156,6 +169,7 @@ impl Recipe {
                     kind: if *kind == "read" { "read" } else { "follow" },
                     rest: vec![(*path).to_string()],
                     timeout_s: 0,
+                    optional,
                 }),
                 _ => {
                     return Err(bad(
@@ -201,6 +215,7 @@ impl Recipe {
                 kind,
                 rest,
                 timeout_s,
+                optional,
             } = l
             else {
                 continue;
@@ -259,6 +274,7 @@ impl Recipe {
                 };
                 out.push(Item {
                     id,
+                    optional: *optional,
                     every_s: *every_s,
                     action,
                     vars: c,
@@ -272,19 +288,34 @@ impl Recipe {
 /// The `part`th `/`-separated part of each path matching `glob`, sorted.
 /// Only the last component may hold wildcards (`*`, `?`, `[0-9]`).
 fn matches(glob: &str, part: usize) -> Vec<String> {
-    let (dir, pat) = glob.rsplit_once('/').unwrap_or((".", glob));
-    let mut out: Vec<String> = std::fs::read_dir(if dir.is_empty() { "/" } else { dir })
+    // Walk the pattern a segment at a time, so a wildcard may sit in any
+    // of them: /sys/class/net/*/bridge is every interface that is a bridge.
+    let mut paths: Vec<String> = vec![String::new()];
+    for seg in glob.split('/').filter(|s| !s.is_empty()) {
+        let wildcard = seg.bytes().any(|b| b"*?[".contains(&b));
+        let mut next = Vec::new();
+        for base in &paths {
+            if !wildcard {
+                next.push(format!("{base}/{seg}"));
+                continue;
+            }
+            let dir = if base.is_empty() { "/" } else { base.as_str() };
+            let mut names: Vec<String> = std::fs::read_dir(dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|e| e.file_name().into_string().ok())
+                .filter(|n| wild(seg.as_bytes(), n.as_bytes()))
+                .collect();
+            names.sort();
+            next.extend(names.into_iter().map(|n| format!("{base}/{n}")));
+        }
+        paths = next;
+    }
+    let mut out: Vec<String> = paths
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| wild(pat.as_bytes(), n.as_bytes()))
-        .filter_map(|n| {
-            let full = format!("{dir}/{n}");
-            Path::new(&full)
-                .exists()
-                .then(|| full.split('/').nth(part).map(str::to_string))?
-        })
+        .filter(|p| Path::new(p).exists())
+        .filter_map(|p| p.split('/').nth(part).map(str::to_string))
         .collect();
     out.sort();
     out.dedup();
@@ -404,5 +435,43 @@ mod tests {
         assert!(!wild(b"wl[0-9]", b"wl0.1"));
         assert!(wild(b"wl*", b"wl0.1"));
         assert!(!wild(b"wl*", b"eth0"));
+    }
+}
+
+#[cfg(test)]
+mod optional_and_glob_tests {
+    use super::*;
+
+    #[test]
+    fn an_optional_line_makes_an_optional_item_and_only_items_take_it() {
+        let r = Recipe::parse(
+            "cpecontainers-recipe 1\nname t\nread a 60 /proc/uptime\noptional read b 60 /nonexistent\noptional run c 60 5 true\n",
+        )
+        .unwrap();
+        let items = r.expand().unwrap();
+        assert_eq!(
+            items
+                .iter()
+                .map(|i| (i.id.as_str(), i.optional))
+                .collect::<Vec<_>>(),
+            [("a", false), ("b", true), ("c", true)]
+        );
+        assert!(
+            Recipe::parse("cpecontainers-recipe 1\nname t\noptional each R list wl0\n").is_err()
+        );
+    }
+
+    #[test]
+    fn a_wildcard_may_sit_in_any_segment() {
+        let base = std::env::temp_dir().join(format!("reflex-glob-{}", std::process::id()));
+        for d in ["br0/bridge", "eth0/brport", "eth1/brport", "lo"] {
+            std::fs::create_dir_all(base.join(d)).unwrap();
+        }
+        let b = base.to_str().unwrap();
+        let part = b.split('/').count();
+        assert_eq!(matches(&format!("{b}/*/bridge"), part), ["br0"]);
+        assert_eq!(matches(&format!("{b}/*/brport"), part), ["eth0", "eth1"]);
+        assert_eq!(matches(&format!("{b}/eth[0-9]"), part), ["eth0", "eth1"]);
+        std::fs::remove_dir_all(&base).ok();
     }
 }
