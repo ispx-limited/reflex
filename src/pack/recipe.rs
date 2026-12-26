@@ -185,6 +185,53 @@ impl Recipe {
         Ok(r)
     }
 
+    /// The item a gateway calls `id`, from the line that makes such an ID:
+    /// `link.${IF}` makes `link.eth0`, with IF being eth0. Its action only
+    /// says which kind it is, since it ran on the gateway.
+    #[cfg(feature = "receiver")]
+    pub fn item(&self, id: &str) -> Option<Item> {
+        self.lines.iter().find_map(|l| {
+            let Line::Item {
+                id: made,
+                kind,
+                optional,
+                ..
+            } = l
+            else {
+                return None;
+            };
+            let vars = match made.split_once("${") {
+                None if made == id => Vec::new(),
+                None => return None,
+                Some((before, rest)) => {
+                    let (var, after) = rest.split_once('}')?;
+                    let v = id.strip_prefix(before)?.strip_suffix(after)?;
+                    if v.is_empty() {
+                        return None;
+                    }
+                    vec![(var.to_string(), v.to_string())]
+                }
+            };
+            let action = if *kind == "run" {
+                Action::Run {
+                    argv: Vec::new(),
+                    timeout_s: 0,
+                }
+            } else {
+                Action::Read {
+                    path: String::new(),
+                }
+            };
+            Some(Item {
+                id: id.to_string(),
+                every_s: 0,
+                action,
+                vars,
+                optional: *optional,
+            })
+        })
+    }
+
     /// The concrete items, each variable's values found now (an `each
     /// match` lists the filesystem).
     pub fn expand(&self) -> Result<Vec<Item>, String> {

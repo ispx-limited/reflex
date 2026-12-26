@@ -184,7 +184,7 @@ impl Outputs {
 }
 
 /// Instance numbers by key, per object prefix, held across windows.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Slots {
     // (prefix, key, number, last seen)
     held: Vec<(String, String, usize, u64)>,

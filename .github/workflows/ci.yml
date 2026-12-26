@@ -42,6 +42,12 @@ jobs:
             # 3 MB is the ceiling for one binary.
             [ "$size" -le 3000000 ] || { echo "$f is over the 3 MB budget"; exit 1; }
           done
+      # Otherwise first built by a release. With no arguments it says how it
+      # is used, and fails.
+      - name: The receiver's image
+        run: |
+          docker buildx build --target receiver --load -t reflex-receiver .
+          docker run --rm reflex-receiver 2>&1 | grep -q 'usage: reflex receive'
       # The agent in a container with a small gateway's memory limit and
       # a hundred Wi-Fi clients, long enough for its history to reach its
       # budget: an out-of-memory kill fails the build before a gateway
@@ -53,6 +59,22 @@ jobs:
           github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
           startsWith(github.head_ref, 'release-please--')
         run: scripts/soak.sh out/reflex-x86_64-unknown-linux-musl 12 100 8000k
+
+  # The script and its receiver: on the same made-up gateway as the agent,
+  # a collector must be told the same things.
+  script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.94
+        with:
+          targets: x86_64-unknown-linux-musl
+          components: clippy
+      - run: shellcheck -s sh script/*.sh tests/script.sh
+      - run: cargo clippy --all-targets --locked --features receiver,pack-broadcom-wl -- -D warnings
+      - run: cargo test --locked --features receiver,pack-broadcom-wl
+      - run: cargo build --locked --release --no-default-features --features receiver,pack-broadcom-wl --target x86_64-unknown-linux-musl
+      - run: tests/script.sh target/x86_64-unknown-linux-musl/release/reflex
 
   data-model:
     runs-on: ubuntu-latest

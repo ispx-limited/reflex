@@ -20,6 +20,10 @@ spec:
       language: rust
       linkage: static-musl
       platforms: [linux/arm/v7, linux/arm64, linux/amd64]
+    # Collects with the packs and does not probe.
+    - execution: script
+      language: posix-sh
+      platforms: []
   footprint:
     # Declared limits. Measured values belong in compatibility records.
     binaryBytesMax: 3000000

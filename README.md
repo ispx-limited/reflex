@@ -28,7 +28,7 @@ In order of preference. Use the first one the gateway can do.
 |---|---|---|---|
 | 1. [Container](#container) | An OCI image holding one static binary | The gateway has an execution environment that takes OCI images | Released |
 | 2. [Binary](#binary) | The same binary, as a process of the firmware or in a vendor's own package | There is no such environment, or it takes another package format | Released, without a package or start script |
-| 3. [Script](#script) | A shell script and the gateway's own tools | Nothing can be built for the gateway's processor | Not available yet |
+| 3. [Script](#script) | A shell script and the gateway's own tools, which only collect | Nothing can be built for the gateway's processor | Released, with no probes |
 
 A container comes first because the gateway's software module management
 installs, limits, restarts and removes it, and it is kept apart from the
@@ -118,11 +118,44 @@ why it comes second: nothing then keeps it apart from the firmware.
 
 ### Script
 
-For gateways that can run neither. reflex has no script version yet, and
-one could not do everything here: a shell has no STAMP, no path trace and
-no USP Service. Until there is one, the cpecontainers
-[script-template](https://github.com/cpecontainers/script-template) is a
-working loader and runner for collecting a gateway's command output.
+For a gateway that can run neither. [`script/reflex.sh`](script/reflex.sh)
+runs what the packs name, with the gateway's own busybox and tools, and
+sends the output as it is. It has no probes, no USP and no path trace, and
+takes no settings from the collector: it reads the gateway and its Wi-Fi,
+and nothing about the line.
+
+The output is read on the ISP's side, by `reflex receive`.
+It parses each report with the same packs and posts it to the collector as
+the agent's own, so a collector needs no change. A test holds the two to
+the same values. It keeps no credentials: each gateway's own is passed on
+to the collector, and a report the collector refuses is one the gateway
+sends again.
+
+```bash
+docker run -p 8081:8081 ghcr.io/ispx-limited/reflex-receiver:<version> \
+  --collector https://collector.isp.example/reports
+```
+
+It listens with plain HTTP, so put a TLS proxy in front of it. It remembers
+each gateway's last report in memory, so run one, or send a gateway always
+to the same one.
+
+On the gateway, `sh reflex.sh CONFIG` with a file of plain lines:
+
+```
+report https://receiver.isp.example/
+credential <this gateway's own>
+device <its serial number>
+recipe /etc/reflex/reflex-linux.recipe
+window 300
+```
+
+A release carries `reflex.sh` and a recipe for each set of packs,
+`reflex-linux.recipe` and `reflex-linux-broadcom-wl.recipe`. These are the
+files the cpecontainers
+[loader](https://github.com/cpecontainers/script-template) fetches, checks
+against the ISP's signature and runs, so the firmware only has to carry
+the loader.
 
 ## Try it
 
@@ -401,6 +434,11 @@ Each architecture's image is also tagged by itself, `<version>-amd64`,
 pull the multi-architecture tag and needs one of these.
 `images-by-architecture.txt` on the release lists them by digest.
 
+For the [script](#script): `reflex.sh` and its recipes, attested as the
+binaries are, and the receiver as `reflex-receiver` binaries and a signed
+image, `ghcr.io/ispx-limited/reflex-receiver:<version>`, for arm64 and
+amd64.
+
 No gateway we know of checks these at install. They are for whoever
 serves the package to the gateway to check first.
 
@@ -420,7 +458,9 @@ reflex is listed.
 
 - The container has been proven on prplOS 5.2.1, emulated. ICMP was not
   permitted there. Results from other gateways are welcome.
-- There is no script version, and no package for any vendor's format.
+- There is no package for any vendor's format.
+- The script collects and does not probe, and has been run under busybox
+  and not yet on a gateway.
 - Wi-Fi is read from Broadcom radios with `wl` only. Any other radio
   needs a pack written for its tool.
 - Packs only read. None starts a Wi-Fi scan or changes a setting. What is

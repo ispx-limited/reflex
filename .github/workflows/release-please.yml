@@ -71,15 +71,19 @@ jobs:
       - name: Static binaries for every architecture
         run: |
           docker buildx build --target binaries -o out .
-          cd out && sha256sum reflex-* > SHA256SUMS && cat SHA256SUMS
+          docker buildx build --target receiver-binaries -o out .
+          cp script/reflex.sh out/
+          script/recipe.sh packs/linux > out/reflex-linux.recipe
+          script/recipe.sh packs/linux packs/broadcom-wl > out/reflex-linux-broadcom-wl.recipe
+          cd out && sha256sum reflex* > SHA256SUMS && cat SHA256SUMS
       - name: Attest the binaries
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: out/reflex-*
+          subject-path: out/reflex*
       - name: Attach the binaries to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" out/reflex-* out/SHA256SUMS --clobber
+        run: gh release upload "$TAG" out/reflex* out/SHA256SUMS --clobber
 
       - uses: docker/login-action@v3
         with:
@@ -108,6 +112,28 @@ jobs:
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
+      - name: Image of the receiver
+        id: receiver
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: receiver
+          platforms: linux/arm64,linux/amd64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: ${{ env.IMAGE }}-receiver:${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.title=reflex-receiver
+            org.opencontainers.image.vendor=ispx
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=Apache-2.0
+      - name: Sign the receiver's image
+        env:
+          DIGEST: ${{ steps.receiver.outputs.digest }}
+        run: cosign sign --yes "$IMAGE-receiver@$DIGEST"
       # Some gateways' image pullers cannot read a multi-architecture
       # index. Each architecture's image is also tagged by itself, as
       # <version>-amd64, <version>-arm64 and <version>-armv7, and signed.
