@@ -8,8 +8,8 @@ reflex-aarch64-unknown-linux-musl and reflex-receiver-x86_64-unknown-linux-musl:
 a release's, or `docker build --target binaries -o out .` and
 `--target receiver-binaries`. With no gateway named it runs all three.
 
-Every check in CHECKS ends as a pass, a fail, or a refusal by the gateway
-that ALLOWED names. Anything else, a check that did not run included, is a
+Every check in CHECKS ends as a pass, a fail, or a refusal the test saw the
+gateway make and that ALLOWED names. Anything else, a check that did not run included, is a
 failure: there is no "not tried". Takes about fifteen minutes, needs docker,
 /dev/kvm and the harness images of https://github.com/ispx-limited/cpe-labs
 (prplos-harness, openwrt-harness, rdkb-harness; PRPLOS_IMAGE and so on name
@@ -24,7 +24,7 @@ CTL = {"prplos": "prplctl", "openwrt": "owrtctl", "rdkb": "rdkctl"}
 # What a gateway is known to refuse an app, and why. Not a place for ours.
 ALLOWED = {
     ("prplos", "pings"): "an unprivileged container may not",
-    ("openwrt", "pings"): "an unprivileged container may not",
+    ("rdkb", "restart"): "it starts no app after a restart; reflex runs again when its ACS starts it",
 }
 COLLECTOR = '''
 import http.server, json, socket
@@ -46,6 +46,10 @@ http.server.ThreadingHTTPServer(("0.0.0.0", 80), H).serve_forever()
 
 class Failed(Exception):
     pass
+
+
+class Refused(Failed):
+    """The gateway would not, and the test saw that it was the gateway."""
 
 
 def sh(*command, timeout=180, check=True):
@@ -108,6 +112,8 @@ class Gateway:
     def check(self, name, do):
         try:
             self.result[name] = ("pass", do() or "")
+        except Refused as e:
+            self.result[name] = ("refused", str(e))
         except Exception as e:
             self.result[name] = ("fail", str(e))
         self.say(f"{name}: {': '.join(x for x in self.result[name] if x)}")
@@ -134,7 +140,14 @@ class Gateway:
         sh("docker", "cp", files + "/.", self.name("files") + ":/srv")
         sh("docker", "start", self.name("files"))
         self.files = sh("docker", "inspect", self.name("files"), "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}").strip()
-        self.start("gw", *([] if self.kind == "rdkb" else ["--device", "/dev/kvm", "-e", "REGISTRY_INSECURE=1"]), image=self.image)
+        # The OpenWrt harness opens the Broker's sockets only once it has
+        # reached a Controller's MQTT broker, so it is given one.
+        if self.kind == "openwrt":
+            mqtt = self.start("mqtt", image="eclipse-mosquitto:2", command=(
+                "sh", "-c", "printf 'listener 1883\\nallow_anonymous true\\n' > /tmp/m; exec mosquitto -c /tmp/m"))
+        args = {"prplos": ["--device", "/dev/kvm", "-e", "REGISTRY_INSECURE=1"],
+                "openwrt": ["--device", "/dev/kvm", "-e", "REGISTRY_INSECURE=1", "-e", f"USP_BROKER={mqtt}"] if self.kind == "openwrt" else [], "rdkb": []}[self.kind]
+        self.start("gw", *args, image=self.image)
         ready = f"{self.kind}-harness: ready"
         self.until("boot", 1200, lambda: ready in sh("docker", "logs", self.name("gw"), check=False))
         self.say(f"up ({self.image})")
@@ -238,6 +251,8 @@ class Gateway:
             name = r.get(f"{R}Target.{i}.Alias")
             if name in targets:
                 sent, lost = r.get(f"{R}Target.{i}.Result.Sent"), r.get(f"{R}Target.{i}.Result.Lost")
+                if r.get(f"{R}Target.{i}.Status") == "Error_NotPermitted":
+                    raise Refused(f"{name} is not permitted")
                 if not sent or lost:
                     raise Failed(f"{name}: {r.get(f'{R}Target.{i}.Status')}, {sent} sent, {lost} lost")
                 targets = [t for t in targets if t != name]
@@ -259,6 +274,11 @@ class Gateway:
         time.sleep(60)  # prplOS forgets an app rebooted just after its install
         had, at = len(self.reports()), time.monotonic()
         self.reboot()
+        if self.kind == "rdkb" and "Idle" in self.run("sleep 60; obuspa -c get Device.SoftwareModules.ExecutionUnit.1.Status", 90):
+            self.run("obuspa -c operate 'Device.SoftwareModules.ExecutionUnit.1.SetRequestedState(RequestedState=Active)'", 90)
+            self.more(3, 300)
+            self.answered("tcp", "http")
+            raise Refused("reporting again once told to start")
         self.until("reports after a restart", 600, lambda: len(self.reports()) >= had + 3)
         self.answered("tcp", "http")
         return f"reporting again within {int(time.monotonic() - at)}s"
@@ -313,7 +333,7 @@ class Gateway:
             self.check("script stops", self.script_stops)
 
     def clean(self):
-        for what in ("gw", "collector", "receiver", "files", "registry"):
+        for what in ("gw", "collector", "receiver", "files", "registry", "mqtt"):
             sh("docker", "rm", "-f", "-v", self.name(what), check=False)
         sh("docker", "network", "rm", self.id, check=False)
         for image in (f"{self.id}-agent", f"{self.id}-receiver", getattr(self, "pushed", None)):
@@ -345,8 +365,8 @@ def main():
         row = []
         for kind in kinds:
             got = results[kind].get(check, ("did not run", ""))[0]
-            if got != "pass" and (kind, check) in ALLOWED and got == "fail":
-                got = "refused by the gateway, " + ALLOWED[kind, check]
+            if got == "refused" and (kind, check) in ALLOWED:
+                got = "not on this gateway: " + ALLOWED[kind, check]
             elif got != "pass":
                 bad += 1
             row.append(got)
