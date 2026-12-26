@@ -24,6 +24,17 @@
 //! added for each numbered object, as TR-181 does, and is 0 when the
 //! object has no instances this window.
 //!
+//! A record that one field does not identify is keyed on several, joined:
+//! `WiFi.Scan.{RADIO/channel}.Name` is numbered by `wl0/36`, and
+//! `scan.RADIO/channel` is that name as a value. `scan.obss+nocat` is the
+//! sum of two whole-number fields.
+//!
+//! `bulkdata PATH count BLOCK with block.field` reports how many BLOCK
+//! records share each instance's key, 0 where none do. An empty answer and
+//! a command that failed both leave no records, so it is reported only
+//! beside a record holding `block.field`, which the same command's output
+//! ends with, for the same variables (the same RADIO).
+//!
 //! `json` lines are for consumers that take records whole; reflex's
 //! exporter does not use them yet.
 
@@ -38,6 +49,41 @@ pub const MAX_INSTANCES: usize = 64;
 
 /// The FIELD of a line that reports presence rather than a record's value.
 const PRESENT: &str = "present";
+
+/// `FIELD` of a record: one field, several joined with `/`, or the sum of
+/// several joined with `+`. None unless every one is there.
+fn lookup(r: &Record, spec: &str) -> Option<Value> {
+    if spec.contains('/') {
+        let parts: Option<Vec<String>> = spec.split('/').map(|f| r.get(f).map(text)).collect();
+        return Some(Value::String(parts?.join("/")));
+    }
+    if spec.contains('+') {
+        let sum: Option<i64> = spec
+            .split('+')
+            .map(|f| r.get(f).and_then(Value::as_i64))
+            .sum();
+        return sum.map(Value::from);
+    }
+    r.get(spec).cloned()
+}
+
+fn text(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// A count of one block's records by an object's key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Count {
+    prefix: String,
+    key: String,
+    suffix: String,
+    block: String,
+    /// The record that says the counted block was read, (block, field).
+    with: (String, String),
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Map {
@@ -55,16 +101,19 @@ struct Map {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Outputs {
     maps: Vec<Map>,
+    counts: Vec<Count>,
 }
 
 impl Outputs {
     /// Adds another pack's outputs to these.
     pub fn merge(&mut self, other: Outputs) {
         self.maps.extend(other.maps);
+        self.counts.extend(other.counts);
     }
 
     pub fn parse(text: &str) -> Result<Outputs, String> {
         let mut maps = Vec::new();
+        let mut counts = Vec::new();
         for (i, l) in text.lines().enumerate() {
             let n = i + 1;
             let l = l.trim();
@@ -74,6 +123,23 @@ impl Outputs {
             let w: Vec<&str> = l.split_whitespace().collect();
             match w.as_slice() {
                 ["json", "all"] => {}
+                ["bulkdata", path, "count", block, "with", with] => {
+                    let (Some((prefix, rest)), Some((b, f))) =
+                        (path.split_once('{'), with.split_once('.'))
+                    else {
+                        return Err(format!("outputs line {n}: a count needs a {{key}} in its path and with block.field"));
+                    };
+                    let Some((key, suffix)) = rest.split_once('}') else {
+                        return Err(format!("outputs line {n}: a {{ without its }} in {path:?}"));
+                    };
+                    counts.push(Count {
+                        prefix: prefix.to_string(),
+                        key: key.to_string(),
+                        suffix: suffix.to_string(),
+                        block: block.to_string(),
+                        with: (b.to_string(), f.to_string()),
+                    });
+                }
                 ["bulkdata", path, field] => {
                     let (block, field) = if *field == PRESENT {
                         ("", PRESENT)
@@ -113,7 +179,7 @@ impl Outputs {
                 }
             }
         }
-        Ok(Outputs { maps })
+        Ok(Outputs { maps, counts })
     }
 }
 
@@ -202,27 +268,19 @@ pub fn render_read(
     }
     for m in out.maps.iter().filter(|m| m.field != PRESENT) {
         for (_, r, read) in records.iter().filter(|(b, _, _)| *b == m.block) {
-            let Some(v) = r.get(&m.field) else { continue };
+            let Some(v) = lookup(r, &m.field) else {
+                continue;
+            };
             // A list (a `join` placeholder) is one value to a collector.
-            let v = &match v {
-                Value::Array(a) => Value::String(
-                    a.iter()
-                        .map(|x| match x {
-                            Value::String(s) => s.clone(),
-                            other => other.to_string(),
-                        })
-                        .collect::<Vec<_>>()
-                        .join(","),
-                ),
+            let v = &match &v {
+                Value::Array(a) => Value::String(a.iter().map(text).collect::<Vec<_>>().join(",")),
                 other => other.clone(),
             };
             let path = match &m.key {
                 None => m.suffix.clone(),
                 Some(k) => {
-                    let Some(kv) = r.get(k) else { continue };
-                    let kv = match kv {
-                        Value::String(s) => s.clone(),
-                        other => other.to_string(),
+                    let Some(kv) = lookup(r, k).map(|v| text(&v)) else {
+                        continue;
                     };
                     let Some(n) = slots.number(&m.prefix, &kv, now) else {
                         continue;
@@ -237,6 +295,37 @@ pub fn render_read(
             };
             if *read && !params.iter().any(|(p, _)| *p == path) {
                 params.push((path, v.clone()));
+            }
+        }
+    }
+    for c in &out.counts {
+        let read = |k: &Record| {
+            records.iter().any(|(b, r, read)| {
+                *read
+                    && *b == c.with.0
+                    && r.contains_key(&c.with.1)
+                    && c.key
+                        .split('/')
+                        .all(|f| r.get(f).is_none_or(|v| Some(v) == k.get(f)))
+            })
+        };
+        for m in out.maps.iter().filter(|m| m.prefix == c.prefix) {
+            for (_, r, _) in records.iter().filter(|(b, _, _)| *b == m.block) {
+                let Some(key) = lookup(r, &c.key) else {
+                    continue;
+                };
+                let Some(n) = slots.number(&c.prefix, &text(&key), now) else {
+                    continue;
+                };
+                let path = format!("{}{n}{}", c.prefix, c.suffix);
+                if params.iter().any(|(p, _)| *p == path) || !read(r) {
+                    continue;
+                }
+                let of = records
+                    .iter()
+                    .filter(|(b, x, _)| *b == c.block && lookup(x, &c.key).as_ref() == Some(&key))
+                    .count();
+                params.push((path, Value::from(of)));
             }
         }
     }
@@ -460,5 +549,65 @@ mod tests {
         ] {
             assert!(Outputs::parse(t).unwrap_err().contains(says), "{t}");
         }
+    }
+
+    const SURVEY: &str = "bulkdata WiFi.Scan.{RADIO/channel}.Name survey.RADIO/channel\n\
+        bulkdata WiFi.Scan.{RADIO/channel}.Busy survey.obss+nocat\n\
+        bulkdata WiFi.Scan.{RADIO/channel}.APCount count neighbour with record.heard\n";
+
+    fn survey() -> Vec<(String, Record)> {
+        let row = |radio: &str, ch: u64, obss: u64| {
+            rec(json!({"RADIO": radio, "channel": ch, "obss": obss, "nocat": 3}))
+        };
+        vec![
+            ("survey".into(), row("wl0", 36, 1)),
+            ("survey".into(), row("wl1", 1, 16)),
+            ("survey".into(), row("wl1", 6, 2)),
+            (
+                "neighbour".into(),
+                rec(json!({"RADIO": "wl1", "channel": 1})),
+            ),
+            (
+                "neighbour".into(),
+                rec(json!({"RADIO": "wl1", "channel": 1})),
+            ),
+            ("record".into(), rec(json!({"RADIO": "wl1", "heard": 2}))),
+        ]
+    }
+
+    fn value<'a>(p: &'a [(String, Value)], name: &str, field: &str) -> Option<&'a Value> {
+        let named = p.iter().find(|(_, v)| *v == json!(name))?;
+        let path = named.0.replace("Name", field);
+        p.iter().find(|(k, _)| *k == path).map(|(_, v)| v)
+    }
+
+    #[test]
+    fn records_are_counted_by_a_key_of_two_fields() {
+        let out = Outputs::parse(SURVEY).unwrap();
+        let p = render(&out, &survey(), &mut Slots::default(), 0);
+        assert_eq!(value(&p, "wl1/1", "APCount"), Some(&json!(2)));
+        assert_eq!(value(&p, "wl1/1", "Busy"), Some(&json!(19)));
+        // Heard nobody there, which is a reading.
+        assert_eq!(value(&p, "wl1/6", "APCount"), Some(&json!(0)));
+        // wl0's neighbours were never read, which is not.
+        assert_eq!(value(&p, "wl0/36", "Busy"), Some(&json!(4)));
+        assert_eq!(value(&p, "wl0/36", "APCount"), None);
+    }
+
+    #[test]
+    fn a_count_travels_only_in_the_window_it_was_read_in() {
+        let out = Outputs::parse(SURVEY).unwrap();
+        let old: Vec<(String, Record, bool)> =
+            survey().into_iter().map(|(b, r)| (b, r, false)).collect();
+        let p = render_read(&out, &old, &mut Slots::default(), 0);
+        assert_eq!(p, [("WiFi.ScanNumberOfEntries".to_string(), json!(3))]);
+    }
+
+    #[test]
+    fn a_sum_needs_every_field() {
+        let r = rec(json!({"a": 1, "b": 2}));
+        assert_eq!(lookup(&r, "a+b"), Some(json!(3)));
+        assert_eq!(lookup(&r, "a+c"), None);
+        assert_eq!(lookup(&r, "a/c"), None);
     }
 }

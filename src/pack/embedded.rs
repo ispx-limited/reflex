@@ -89,6 +89,10 @@ fn chipset() -> Option<Result<Pack, String>> {
                 include_str!("../../packs/broadcom-wl/templates/acs.tpl"),
             ),
             (
+                "acschanim",
+                include_str!("../../packs/broadcom-wl/templates/acschanim.tpl"),
+            ),
+            (
                 "airtime",
                 include_str!("../../packs/broadcom-wl/templates/airtime.tpl"),
             ),
@@ -119,6 +123,10 @@ fn chipset() -> Option<Result<Pack, String>> {
             (
                 "dfs",
                 include_str!("../../packs/broadcom-wl/templates/dfs.tpl"),
+            ),
+            (
+                "scan",
+                include_str!("../../packs/broadcom-wl/templates/scan.tpl"),
             ),
             (
                 "ssid",

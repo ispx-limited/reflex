@@ -79,7 +79,8 @@ new chipset or a new command is writing a pack, not a release. See
 `wl`: channel use and interference, noise, temperature, antenna chains,
 counters, each client's signal, rates and capabilities (the best MCS it
 takes included), each network's security and whether it is up, the
-channels a radio may use and must watch for radar on, and which clients
+channels a radio may use and must watch for radar on, how busy each
+channel around it is and how many networks are on it, and which clients
 are extenders on a backhaul network. `reflex pack test packs/broadcom-wl`
 checks its templates against the captured samples in `samples/`.
 
@@ -121,10 +122,11 @@ one and report as one `Pack`.
 
 The `linux` pack reports the MAC address of every device in a bridge's
 forwarding table, on gateways that have `brctl`. The `broadcom-wl` pack
-reports each Wi-Fi client's MAC address and each network's name. That is
+reports each Wi-Fi client's MAC address and the names of the gateway's
+own networks. Neighbouring networks are counted, never named. That is
 personal data in most places: send it over `https://` or a network you
-trust, and keep it no longer than you need. No pack here reads host names
-or what a device connects to.
+trust, and keep it no longer than you need. No pack here reads host
+names or what a device connects to.
 
 ## Where it can measure
 
@@ -303,8 +305,9 @@ reflex is listed.
 
 - Wi-Fi is read from Broadcom radios with `wl` only. Any other radio
   needs a pack written for its tool.
-- Packs only read. None starts a Wi-Fi scan or changes a setting, so
-  neighbouring networks are not reported.
+- Packs only read. None starts a Wi-Fi scan or changes a setting. What is
+  reported of other channels is the last survey Broadcom's channel daemon
+  made, and nothing where the firmware does not lend an app `acs_cli2`.
 - Over USP, a Get returns what packs read, but GetSupportedDM and
   GetInstances do not list those objects, so a Controller has to know the
   paths. They are in each pack's `outputs` file.

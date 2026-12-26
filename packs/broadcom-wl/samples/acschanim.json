@@ -1,0 +1,95 @@
+{
+  "survey": [
+    {
+      "channel": 1,
+      "inbss": 8,
+      "nocat": 3,
+      "obss": 16,
+      "tx": 0
+    },
+    {
+      "channel": 2,
+      "inbss": 0,
+      "nocat": 0,
+      "obss": 9,
+      "tx": 0
+    },
+    {
+      "channel": 3,
+      "inbss": 0,
+      "nocat": 0,
+      "obss": 1,
+      "tx": 0
+    },
+    {
+      "channel": 4,
+      "inbss": 0,
+      "nocat": 5,
+      "obss": 5,
+      "tx": 0
+    },
+    {
+      "channel": 5,
+      "inbss": 0,
+      "nocat": 0,
+      "obss": 1,
+      "tx": 0
+    },
+    {
+      "channel": 6,
+      "inbss": 0,
+      "nocat": 5,
+      "obss": 23,
+      "tx": 0
+    },
+    {
+      "channel": 7,
+      "inbss": 0,
+      "nocat": 2,
+      "obss": 16,
+      "tx": 0
+    },
+    {
+      "channel": 8,
+      "inbss": 0,
+      "nocat": 5,
+      "obss": 13,
+      "tx": 0
+    },
+    {
+      "channel": 9,
+      "inbss": 0,
+      "nocat": 0,
+      "obss": 3,
+      "tx": 0
+    },
+    {
+      "channel": 10,
+      "inbss": 0,
+      "nocat": 0,
+      "obss": 1,
+      "tx": 0
+    },
+    {
+      "channel": 11,
+      "inbss": 8,
+      "nocat": 0,
+      "obss": 3,
+      "tx": 0
+    },
+    {
+      "channel": 12,
+      "inbss": 0,
+      "nocat": 1,
+      "obss": 6,
+      "tx": 0
+    },
+    {
+      "channel": 13,
+      "inbss": 0,
+      "nocat": 1,
+      "obss": 1,
+      "tx": 0
+    }
+  ]
+}
