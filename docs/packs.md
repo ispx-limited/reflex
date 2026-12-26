@@ -1,4 +1,4 @@
-# Packs: turning any gateway's command output into data
+# Writing a pack
 
 ## 1. What it is
 
