@@ -68,6 +68,20 @@ these ways:
 Some firmware drops the variables of a first install: OpenWrt 24.10.8 with
 the iopsys stack does. Check the collector hears from the gateway.
 
+## RDK-B
+
+RDK-B installs a package of its own kind over HTTP, a tar of an unpacked
+container, and not an image from a registry. The cpecontainers
+[app template](https://github.com/cpecontainers/app-template) has a script
+that makes one from the released arm64 binary.
+
+It does not start installed apps again after a restart. Have the ACS do it
+when it sees the gateway boot:
+
+```
+Device.SoftwareModules.ExecutionUnit.<n>.SetRequestedState(RequestedState=Active)
+```
+
 ## Where it measures from
 
 At start the agent checks its default routes and gateways (IPv4 and
