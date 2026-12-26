@@ -14,6 +14,7 @@ mod config;
 mod firewall;
 mod history;
 mod http;
+mod install;
 mod pack;
 mod probe;
 mod report;
@@ -72,7 +73,7 @@ fn main() {
             }
         }
     }
-    let cfg = match config::Config::load(&path) {
+    let cfg = match configuration(&path, !once) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("reflex: {e}");
@@ -243,6 +244,29 @@ fn main() {
         }
         fetch_settings(&agent, &pusher);
     }
+}
+
+/// The configuration file, with what the installer gave in the environment
+/// laid over it. A file that is not there is no error when the environment
+/// says what to do.
+fn configuration(path: &str, save: bool) -> Result<config::Config, String> {
+    let Some(settings) = install::settings(|n| std::env::var(n).ok())? else {
+        return config::Config::load(path);
+    };
+    let file = if std::path::Path::new(path).exists() {
+        config::Config::load(path)?
+    } else {
+        config::Config::parse("{}")?
+    };
+    let Some(c) = install::applied(&file, &settings)? else {
+        return Ok(file);
+    };
+    if save {
+        if let Err(e) = c.save(path) {
+            eprintln!("reflex: could not save {path}: {e}");
+        }
+    }
+    Ok(c)
 }
 
 type Pushing = Option<(config::Collector, http::Pusher)>;

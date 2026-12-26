@@ -1,0 +1,5 @@
+{
+  "Target": [
+    { "Alias": "resolver", "Type": "DNS", "QueryName": "example.com" }
+  ]
+}

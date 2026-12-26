@@ -50,7 +50,9 @@ Device.SoftwareModules.InstallDU(
   UUID="<a version 5 UUID>",
   ExecutionEnvRef="generic",
   HostObject=[{Source="/var/run/usp", Destination="/run/usp", Options="type=mount,bind,create=dir"}],
-  NetworkConfig={AccessInterfaces=[{Reference="Lan"},{Reference="Wan"}]})
+  NetworkConfig={AccessInterfaces=[{Reference="Lan"},{Reference="Wan"}]},
+  EnvVariable=[{Key="REFLEX_COLLECTOR_URL", Value="https://collector.isp.example/reports"},
+               {Key="REFLEX_COLLECTOR_TOKEN", Value="<this gateway's credential>"}])
 ```
 
 The container sees only what the install gives it, so ask for what you
@@ -59,36 +61,48 @@ want measured:
 | Give it | For | Without it |
 |---|---|---|
 | A network that reaches the WAN | Every probe, and reports over HTTP | Targets fail and nothing is delivered, though the install looks healthy |
-| The USP Broker's sockets | Settings, results and events over USP | Settings come from a file or the collector, and results go over HTTP |
+| The USP Broker's sockets | Settings, results and events over USP | Settings come from the install, a file or the collector, and results go over HTTP |
 | A ping socket (`net.ipv4.ping_group_range`) or `CAP_NET_RAW` | ICMP targets | They report that they are not permitted, and the others measure |
 | The gateway's own network, not one behind its NAT | Its interfaces, ports and bridges, and the line as it is | The container's own interface, and the line plus the gateway |
 | The gateway's `/proc` | The gateway's CPU and memory | Whatever the container's `/proc` shows |
-| `wl`, and `acs_cli2` for the other channels, with what they need to run and the `broadcom-wl` pack | Wi-Fi radios, clients and channels | No Wi-Fi readings |
+| `wl`, and `acs_cli2` for the other channels, with what they need to run | Wi-Fi radios, clients and channels | No Wi-Fi readings |
 
 Every report says where it measured from: see
 [Where it can measure](#where-it-can-measure).
 
-The image starts with [`config.example.json`](config.example.json), which
-probes public addresses and reports nowhere. Set your own targets and
-collector before a rollout, in one of these ways:
+As it comes, the image looks up one name through the resolver the gateway
+gives it and reports nowhere. Set your own targets and collector in one of
+these ways:
 
+- **At install**, with environment variables:
+
+  | Variable | Sets |
+  |---|---|
+  | `REFLEX_COLLECTOR_URL` | Where to report, and turns reporting on |
+  | `REFLEX_COLLECTOR_TOKEN` | The token it reports with |
+  | `REFLEX_SERIAL_NUMBER` | The gateway's serial number, for its reports |
+  | `REFLEX_PACK` | The packs to collect with |
+  | `REFLEX_SETTINGS` | Anything the configuration file can hold, as JSON |
+
+  They are applied once and saved. A change made later, over USP or by the
+  collector, is kept through a restart, and an install with different
+  values takes effect.
+- **From the collector**, once it is known: see
+  [What the collector tells the agent](#what-the-collector-tells-the-agent).
 - **Over USP**, with a Set. It applies without a restart and is kept
   across a reboot.
-- **With a file**, `config.json` in a directory mounted at `/etc/reflex`,
-  or built into an image of your own. Mount the directory and not the
-  file: the agent replaces the file to save a change, and cannot replace
-  one that is itself a mount.
-- **From the collector**, once the file says where it is: see
-  [What the collector tells the agent](#what-the-collector-tells-the-agent).
+- **With a file**, `config.json`, mounted at `/etc/reflex` or built into
+  an image of your own.
 
-Environment variables given at install do not set targets or the
-collector.
+Some firmware drops the variables of a first install: OpenWrt 24.10.8 with
+the iopsys stack does. Check the collector hears from the gateway.
 
 ### Binary
 
 Each release carries a static binary per architecture that needs nothing
 from the gateway but its kernel: about 1.4 MB for armv7 and 1.9 MB for
-x86_64, TLS included. It is the same program as the image holds.
+x86_64, TLS included. It is the same program as the image holds, which has
+every pack compiled in.
 
 What goes around it is yours to supply: a configuration file, something
 that starts it after the WAN is up and restarts it, and the vendor's
@@ -124,7 +138,8 @@ From source, `cargo run -- --config config.example.json --once`.
 ## Configuration
 
 Configuration is a JSON file (`--config`, `REFLEX_CONFIG`, or
-`/etc/reflex/config.json`). Its keys are the writable parameters of the
+`/etc/reflex/config.json`), or [variables given at install](#container).
+Its keys are the writable parameters of the
 data model, [`Device.X_ISPX-CO_Reflex.`](docs/data-model.md), with the same
 names, units, defaults and ranges, so a file and a USP Set say the same
 thing:
@@ -186,19 +201,20 @@ channel around it is and how many networks are on it, and which clients
 are extenders on a backhaul network. `reflex pack test packs/broadcom-wl`
 checks its templates against the captured samples in `samples/`.
 
-It needs `wl` where the agent can run it. The image does not carry this
-pack, so there are two ways to use it:
+It needs `wl` where the agent can run it, and collects nothing where there
+is no Broadcom radio. There are two ways to use it:
 
-- The release binary `reflex-armv7-unknown-linux-musleabihf-broadcom-wl`
-  has the pack compiled in.
-- Any other build, the image included, reads a pack directory named in
-  the configuration file, so the pack can change without a new binary:
+- The image, and the release binary
+  `reflex-armv7-unknown-linux-musleabihf-broadcom-wl`, have it compiled in.
+- Any build reads a pack directory named in the configuration file, so the
+  pack can change without a new binary:
 
   ```json
   { "Bootstrap": { "Pack": "linux,/etc/reflex/packs/broadcom-wl" } }
   ```
 
-Only the configuration file can name a pack, since a pack runs programs.
+Only the configuration file and the install can name a pack, since a pack
+runs programs.
 
 Each line of a pack's recipe has its own interval, never shorter in
 effect than the window, and a value is sent in the report for the window
@@ -404,9 +420,7 @@ reflex is listed.
 
 - The container has been proven on prplOS 5.2.1, emulated. ICMP was not
   permitted there. Results from other gateways are welcome.
-- There is no script version, no package for any vendor's format, and no
-  way to set targets or the collector from install-time environment
-  variables.
+- There is no script version, and no package for any vendor's format.
 - Wi-Fi is read from Broadcom radios with `wl` only. Any other radio
   needs a pack written for its tool.
 - Packs only read. None starts a Wi-Fi scan or changes a setting. What is

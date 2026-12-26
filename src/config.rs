@@ -54,6 +54,10 @@ pub struct Bootstrap {
     /// in for it. Needs a build with TLS and an `https://` collector.
     #[serde(default, rename = "CollectorCA")]
     pub collector_ca: String,
+    /// Which of the installer's settings this file has taken
+    /// (src/install.rs). The agent's own note, not a setting.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub installed: String,
     /// A command, as an argument vector, told where the agent talks to
     /// (src/firewall.rs) so a gateway's firewall is opened for those
     /// destinations and no others. Supplied by the gateway's package.
@@ -63,11 +67,7 @@ pub struct Bootstrap {
 
 impl Bootstrap {
     fn is_empty(&self) -> bool {
-        self.collector_url_command.is_empty()
-            && self.serial_number.is_empty()
-            && self.pack.is_empty()
-            && self.collector_ca.is_empty()
-            && self.firewall_command.is_empty()
+        *self == Bootstrap::default()
     }
 }
 
@@ -247,11 +247,19 @@ impl Config {
     }
 
     /// Writes the configuration where it was loaded from, through a
-    /// temporary file so a power cut leaves the old one or the new one.
+    /// temporary file so a power cut leaves the old one or the new one. A
+    /// file mounted into a container by itself cannot be replaced, only
+    /// written, so there it is.
     pub fn save(&self, path: &str) -> std::io::Result<()> {
         let tmp = format!("{path}.new");
         fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
-        fs::rename(tmp, path)
+        match fs::rename(&tmp, path) {
+            Err(e) if e.raw_os_error() == Some(libc::EBUSY) => {
+                fs::copy(&tmp, path)?;
+                fs::remove_file(&tmp)
+            }
+            r => r,
+        }
     }
 
     /// The ranges and requirements the data model states.

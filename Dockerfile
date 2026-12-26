@@ -26,7 +26,12 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     t=armv7-unknown-linux-musleabihf; \
     cargo zigbuild --locked --release --target "$t" --features pack-broadcom-wl; \
     cp "target/$t/release/reflex" "/out/reflex-$t-broadcom-wl"; \
-    ls -l /out
+    ls -l /out; \
+    mkdir -p /image; \
+    for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf; do \
+      cargo zigbuild --locked --release --target "$t" --features pack-broadcom-wl; \
+      cp "target/$t/release/reflex" "/image/reflex-$t"; \
+    done
 
 FROM scratch AS binaries
 COPY --from=build /out/ /
@@ -34,7 +39,9 @@ COPY --from=build /out/ /
 FROM --platform=$BUILDPLATFORM busybox:1.36 AS pick
 ARG TARGETARCH
 ARG TARGETVARIANT
-COPY --from=build /out/ /out/
+# The image carries every chipset pack: one image is installed across a
+# fleet, and a pack whose radios are not there collects nothing.
+COPY --from=build /image/ /out/
 RUN case "$TARGETARCH$TARGETVARIANT" in \
       amd64) t=x86_64-unknown-linux-musl ;; \
       arm64) t=aarch64-unknown-linux-musl ;; \
@@ -44,5 +51,6 @@ RUN case "$TARGETARCH$TARGETVARIANT" in \
 
 FROM scratch
 COPY --from=pick /reflex /usr/bin/reflex
-COPY config.example.json /etc/reflex/config.json
+# Asks only the resolver the gateway gives it, until it is told otherwise.
+COPY config.image.json /etc/reflex/config.json
 ENTRYPOINT ["/usr/bin/reflex"]
