@@ -7,9 +7,14 @@ pushed to a collector. Where the gateway runs a USP Broker it is also a
 USP Service: a Controller reads, configures and commands it as
 `Device.X_ISPX-CO_Reflex.`.
 
+Beside its probes it reads the gateway itself through [packs](#packs):
+memory, CPU, interfaces and the bridge table on any Linux gateway, and
+radios and Wi-Fi clients where the radio is Broadcom's.
+
 It is built for the space a gateway's execution environment leaves an app:
-static binaries of about 1.2 MB for armv7 and 1.6 MB for x86_64 (TLS
-included), a few megabytes of memory, and no host tools.
+static binaries of about 1.4 MB for armv7 and 1.9 MB for x86_64 (TLS
+included) and a few megabytes of memory. Probes run no host tools. A pack
+runs only the commands its recipe names.
 
 ## Run
 
@@ -86,7 +91,7 @@ Two ways to run it on a gateway with a Broadcom radio and `wl` on the path:
   file, so the pack can change without a new binary:
 
   ```json
-  { "Bootstrap": { "Pack": "/etc/reflex/packs/broadcom-wl" } }
+  { "Bootstrap": { "Pack": "linux,/etc/reflex/packs/broadcom-wl" } }
   ```
 
 Only the configuration file can name a pack, since a pack runs programs.
@@ -94,29 +99,40 @@ Only the configuration file can name a pack, since a pack runs programs.
 Each line of a pack's recipe has its own interval, never shorter in
 effect than the window, and a value is sent in the report for the window
 it was read in: a client's signal every window, a radio's antenna chains
-every fifth, a board's model a few times a day. A collector keeps the last value it had for anything a report
-leaves out.
+every fifth, a board's model a few times a day. A collector keeps the
+last value it had for anything a report leaves out.
 
-[`packs/linux`](packs/linux/) is compiled into every build and runs beside
-any other: the gateway's memory, CPU time, load and uptime from the
-kernel's own files, every network interface's counters and link state
-(the wired ports and the WAN), a wired port's speed and duplex, each
-bridge's forwarding table (which client is behind which port), what the gateway is as far as the kernel
-says (kernel version, processor, board model where there is one), and the
-agent's own resident memory. A container that
-shares the host's `/proc` reports the gateway's figures. Name several
-packs comma separated, each a directory or the name of one compiled into
-the build, `"Pack": "broadcom-wl,linux,/etc/reflex/packs/mine"`; they
-collect as one and report as one `Pack`.
+[`packs/linux`](packs/linux/) is compiled into every build: the
+gateway's memory, CPU time, load and uptime from the kernel's own files,
+every network interface's counters and link state (the wired ports and
+the WAN), a wired port's speed and duplex, each bridge's forwarding
+table (which client is behind which port), what the gateway is as far as
+the kernel says (kernel version, processor, board model where there is
+one), and the agent's own resident memory. A container that shares the
+host's `/proc` reports the gateway's figures.
 
+With no `Pack` in the configuration file, every pack compiled into the
+build runs. Naming one replaces that list, so name `linux` too to keep it.
+Several are comma separated, each a directory or the name of one compiled
+in, `"Pack": "broadcom-wl,linux,/etc/reflex/packs/mine"`; they collect as
+one and report as one `Pack`.
+
+### What packs report about a home
+
+The `linux` pack reports the MAC address of every device in a bridge's
+forwarding table, on gateways that have `brctl`. The `broadcom-wl` pack
+reports each Wi-Fi client's MAC address and each network's name. That is
+personal data in most places: send it over `https://` or a network you
+trust, and keep it no longer than you need. No pack here reads host names
+or what a device connects to.
 
 ## Where it can measure
 
 At start the agent checks its default routes and gateways (IPv4 and IPv6),
 addresses, resolver and which ICMP sockets it may open, and reports them
 with every window. An execution environment that mounts no
-`/etc/resolv.conf` gets the default gateway as its resolver, since the
-gateway runs the LAN's DNS forwarder, and names are then looked up
+`/etc/resolv.conf` gets the DNS forwarder on its own host where there is
+one, else the default gateway, which runs the LAN's, as its resolver, and names are then looked up
 directly, as they are when `Resolver` is configured: the C library would
 spend its whole timeout failing first. ICMP uses an
 unprivileged ping socket where `net.ipv4.ping_group_range` allows, a raw
@@ -243,8 +259,9 @@ docker buildx build --platform linux/arm/v7,linux/arm64,linux/amd64 -t reflex .
 
 Each release publishes, from this repository's release workflow:
 
-- Static binaries for armv7, aarch64 and x86_64, with `SHA256SUMS`, on
-  the GitHub release. Each carries a build provenance attestation:
+- Static binaries for armv7, aarch64 and x86_64, and one for armv7 with
+  the `broadcom-wl` pack compiled in, with `SHA256SUMS`, on the GitHub
+  release. Each carries a build provenance attestation:
   `gh attestation verify reflex-aarch64-unknown-linux-musl --repo ispx-limited/reflex`.
 - An OCI image for the same three architectures at
   `ghcr.io/ispx-limited/reflex:<version>`, signed with cosign's keyless
@@ -284,9 +301,12 @@ reflex is listed.
 
 ## Limitations
 
-- Measures the line from the gateway: latency, loss, DNS, HTTP and the
-  path. It reads no Wi-Fi or LAN client state.
-
+- Wi-Fi is read from Broadcom radios with `wl` only. Any other radio
+  needs a pack written for its tool.
+- Packs only read. None starts a Wi-Fi scan or changes a setting, so
+  neighbouring networks are not reported.
+- What packs collect goes out in the reports. Over USP the agent's data
+  model says how collection went, not the values.
 - A build without the default `tls` feature takes `http://` URLs only.
 - The USP Service does not take search expressions in paths, and a Set is
   applied whole or not at all.

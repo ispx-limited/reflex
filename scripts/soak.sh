@@ -7,8 +7,8 @@
 # The limit is the container's, as on a gateway: the agent, the chipset
 # tool it runs and the file cache all count against it. The collector is
 # off, so every window stays in the history: the worst case, a collector
-# outage. reflex 0.4.1 passed every test and was killed on a gateway after
-# 2.5 hours with eleven clients, at 8000 kB; with the default hundred
+# outage. A build with no bound on its history passed every test and was
+# killed on a gateway after 2.5 hours with eleven clients, at 8000 kB; with the default hundred
 # clients a window is large enough that the history reaches its budget
 # within about eight minutes, so a run of twelve sees the plateau. The
 # run fails on an out-of-memory kill, and on memory still growing at the
