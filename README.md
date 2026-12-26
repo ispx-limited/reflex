@@ -1,4 +1,9 @@
-# reflex
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/reflex-dark.png">
+    <img alt="reflex" src="docs/assets/images/reflex-light.png" width="320">
+  </picture>
+</h1>
 
 A quality-of-experience agent that an ISP installs on its subscribers'
 broadband gateways. It measures the line from the gateway itself, reads
