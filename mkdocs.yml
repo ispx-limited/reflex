@@ -1,0 +1,69 @@
+site_name: reflex
+site_description: reflex is an open source agent that measures quality of experience from a broadband gateway and reports it over USP or HTTP.
+site_url: https://docs.reflex.ispx.co/
+copyright: Copyright &copy; ISPX LIMITED
+
+theme:
+  name: shadcn
+  custom_dir: overrides
+  icon: assets/images/reflex-icon.png
+  topbar_sections: false
+  pygments_style:
+    light: shadcn-light
+    dark: github-dark
+
+extra:
+  product_url: https://github.com/ispx-limited/reflex
+
+plugins:
+  - search
+
+hooks:
+  - hooks/changelog.py
+
+markdown_extensions:
+  admonition:
+  codehilite:
+  fenced_code:
+  footnotes:
+  tables:
+  attr_list:
+  md_in_html:
+  toc:
+    permalink: true
+  pymdownx.blocks.details:
+  pymdownx.tabbed:
+    alternate_style: true
+  pymdownx.snippets:
+  pymdownx.superfences:
+    custom_fences:
+      - name: mermaid
+        class: mermaid
+        format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+extra_javascript:
+  - assets/js/copy-code.js
+  - assets/js/powered-by.js
+
+nav:
+  - Home: index.md
+  - Overview:
+      - Introduction: overview/intro.md
+  - Guides:
+      - Quickstart: guides/quickstart.md
+      - Container: guides/container.md
+      - Binary: guides/binary.md
+      - Script: guides/script.md
+      - Reporting over HTTP: guides/collector.md
+      - USP: guides/usp.md
+      - The Gateway and Its Wi-Fi: guides/packs.md
+      - Writing a Pack: packs.md
+  - Reference:
+      - Configuration: reference/configuration.md
+      - Data Model: data-model.md
+      - Compatibility: reference/compatibility.md
+      - Releases: reference/releases.md
+  - Changelog: changelog.md
