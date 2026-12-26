@@ -23,7 +23,7 @@
 # command runs with its arguments as written, and a line holding a shell
 # metacharacter is refused.
 
-VERSION=0.2.3 # x-release-please-version
+VERSION=0.8.0 # x-release-please-version
 
 umask 077
 CONF=$1
