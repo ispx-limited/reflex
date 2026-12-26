@@ -68,8 +68,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.94
         with:
-          targets: x86_64-unknown-linux-musl
           components: clippy
+      # For the toolchain rust-toolchain.toml names, which is the one used.
+      - run: rustup target add x86_64-unknown-linux-musl
       - run: shellcheck -s sh script/*.sh tests/script.sh
       - run: cargo clippy --all-targets --locked --features receiver,pack-broadcom-wl -- -D warnings
       - run: cargo test --locked --features receiver,pack-broadcom-wl
