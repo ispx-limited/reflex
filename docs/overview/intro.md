@@ -8,45 +8,40 @@ ACS or USP Controller it already has, and the results go to the ISP.
 
 ## How it works
 
-- **Probes** measure to the targets you choose, on their own intervals.
-- **Packs** read the gateway: its own files, and the tools of its Wi-Fi
-  chipset where it lends them.
-- **A window**, five minutes unless you say otherwise, gathers both into one
-  report. The last windows are kept in memory, so a collector that was away
-  is sent what it missed.
-- **Results leave** through the gateway's USP Broker, over HTTP, or both.
+- **It tests the line**, every few seconds, to the places you choose.
+- **It reads the gateway**: how busy it is, what is plugged in, and its
+  Wi-Fi where the gateway allows it.
+- **Every five minutes it sends a summary**, or as often as you say. If your
+  server is away, it keeps the last ones and sends them when it is back.
+- **Results reach you** through the USP Controller you already have, or
+  directly to a server of yours.
 
-Every report also says where it was measured from. A container behind the
-gateway's NAT and one on its WAN measure different things, and a latency
-means little without knowing which.
+Every report also says where on the gateway it was measured from. An app
+kept behind the gateway's own network and one directly on the line measure
+different things, and a delay means little without knowing which.
 
 ## What it does not do
 
 - It does not change the gateway. It reads, and reports.
-- It does not look at what a subscriber does online: no traffic is
+- It does not look at what a subscriber does online. No traffic is
   captured, and no names of sites or devices are read.
-- It does not judge. It reports values, and raises an event when a target
-  passes a threshold you set. What to make of them is the collector's.
+- It does not judge. It reports what it measured, and tells you when a limit
+  you set is passed.
 
 ## Limitations
 
-- The container has been proven on prplOS 5.2.1, emulated. ICMP was not
-  permitted there. Results from other gateways are welcome.
-- There is no package for any vendor's format.
-- The script collects and does not probe, and has been run under busybox
-  and not yet on a gateway.
-- Wi-Fi is read from Broadcom radios with `wl` only. Any other radio
-  needs a pack written for its tool.
-- Packs only read. None starts a Wi-Fi scan or changes a setting. What is
-  reported of other channels is the last survey Broadcom's channel daemon
-  made, and nothing where the firmware does not lend an app `acs_cli2`.
-- Over USP, a Get returns what packs read, but GetSupportedDM and
-  GetInstances do not list those objects, so a Controller has to know the
-  paths. They are in each pack's `outputs` file.
-- A build without the default `tls` feature takes `http://` URLs only.
-- The USP Service does not take search expressions in paths, and a Set is
-  applied whole or not at all.
-- History is held in memory only.
-- Measures from wherever the execution environment attaches it: behind the
-  gateway's NAT in most, on the WAN in some. The vantage in each report says
-  which.
+- **Wi-Fi details need a Broadcom gateway.** On other chipsets, reflex
+  reports on the line and the gateway but not the Wi-Fi.
+- **What it can see depends on the gateway.** Some firmware does not let an
+  installed app send pings, or read the Wi-Fi.
+- **It observes and does not fix.** It never changes a setting or starts a
+  Wi-Fi scan, so nearby networks are as current as the gateway's own last
+  scan.
+- **The script does not test the line.** It reads the gateway and its Wi-Fi
+  only.
+- **A restart clears unsent results.** They are kept in memory, so results
+  waiting for a collector are lost if the gateway restarts.
+- **Some gateways need a package of their own.** None is supplied for any
+  vendor's format.
+
+[Compatibility](../reference/compatibility.md) says where it has been run.

@@ -1,29 +1,36 @@
 # Compatibility
 
-Where reflex has been run, and what was seen. The records are in
-[`compatibility.yaml`](https://github.com/ispx-limited/reflex/blob/main/compatibility.yaml),
-one per firmware build, and are read by the
-[cpecontainers](https://github.com/cpecontainers/index) catalogue.
+reflex has run on a production gateway from a major vendor, measuring the
+line and reporting back. It was installed there as the vendor's own kind of
+package.
 
-| Firmware | How | reflex | Result |
-|---|---|---|---|
-| prplOS 5.2.1, x86-64, emulated | Container, by `InstallDU()` | 0.1.0 | Works, except ICMP |
+It has also been tested on three open gateway systems, emulated:
 
-On that build:
+| Gateway system | Tests the line | Sends pings | Back after a restart | Removes cleanly | Version |
+|---|---|---|---|---|---|
+| prplOS 5.2.1 | Yes | Not allowed | Yes | Yes | 0.8.0 |
+| OpenWrt 24.10.8 | Yes | Not allowed | Yes | Yes | 0.8.0 |
+| RDK-B 2026Q1 | Yes | Yes | Not tried | Yes | 0.8.0 |
 
-- It registers with the USP Broker, and a Set is kept across a reboot.
-- DNS and TCP targets, and reports over HTTP, work once the install asks
-  for the WAN.
-- ICMP targets report that they are not permitted, since the container has
-  no privileges.
-- It was reporting again 59 seconds after a reboot, and left nothing behind
-  when removed.
-- It used 1.3 MB of memory, with no packs. With packs and a hundred Wi-Fi
-  clients it has been measured at 4.4 MB, in an 8 MB container that was not
-  a gateway.
+Where pings are not allowed, the system does not let an installed app send
+them. Every other test still works.
 
-The script has been run under busybox, not yet on a gateway.
+It used less than 2 MB of memory on each. In a home with a hundred Wi-Fi
+devices, expect about 4.5 MB.
+
+RDK-B does not take container images, only a package of its own kind, which
+a release does not include. For the test one was made from the released
+program.
+
+The [script](../guides/script.md) has not been run on a gateway yet.
+
+## Tell us about yours
 
 Results from other gateways are welcome, by
 [pull request](https://github.com/ispx-limited/reflex/blob/main/CONTRIBUTING.md).
 Leave out serial numbers, addresses and the operator's name.
+
+The full record of each test is in
+[`compatibility.yaml`](https://github.com/ispx-limited/reflex/blob/main/compatibility.yaml),
+which the [cpecontainers](https://github.com/cpecontainers/index) catalogue
+also reads.

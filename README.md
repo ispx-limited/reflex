@@ -10,15 +10,16 @@ broadband gateways. It measures the line from the gateway itself, reads
 how the gateway and its Wi-Fi are doing, and reports to the ISP every few
 minutes.
 
-- **Probes:** latency, loss and jitter over ICMP, TCP and UDP (STAMP), DNS
-  lookups and HTTP fetches, over IPv4 and IPv6. When a target degrades it
-  can trace the path to it.
-- **The gateway:** memory, CPU, interfaces and wired ports, and Broadcom
-  radios with their Wi-Fi clients, through [packs](https://docs.reflex.ispx.co/guides/packs/). How much of
-  this it can read depends on what the gateway lets it see.
-- **Reports:** over USP, as objects of the gateway's own data model, or
-  over HTTP to a collector, as TR-181 Bulk Data JSON. It needs no
-  particular ACS.
+It answers the question a support call starts with: is it the line, the
+gateway or the Wi-Fi?
+
+- **The line:** how fast and how reliably the gateway reaches the places you
+  choose, and where on the way it slows down.
+- **The gateway:** how busy it is, and what is plugged into it.
+- **The Wi-Fi:** how crowded the channels are and how well each device is
+  connected, on gateways with Broadcom Wi-Fi.
+
+It works with the ACS or USP Controller you have, or with none.
 
 **Documentation: [docs.reflex.ispx.co](https://docs.reflex.ispx.co/)**
 
@@ -28,12 +29,12 @@ In order of preference. Use the first one the gateway can do.
 
 | | What runs | Use it when |
 |---|---|---|
-| 1. [Container](https://docs.reflex.ispx.co/guides/container/) | An OCI image holding one static binary, installed through the gateway's software module management (TR-157, TR-181) | The gateway has an execution environment that takes OCI images |
-| 2. [Binary](https://docs.reflex.ispx.co/guides/binary/) | The same program, as a process of the firmware or in a vendor's own package | There is no such environment, or it takes another package format |
-| 3. [Script](https://docs.reflex.ispx.co/guides/script/) | A shell script and the gateway's own tools, which collect and do not probe | Nothing can be built for the gateway's processor |
+| 1. [Container](https://docs.reflex.ispx.co/guides/container/) | An app the ACS installs on the gateway, kept apart from its firmware | The gateway can run containers |
+| 2. [Binary](https://docs.reflex.ispx.co/guides/binary/) | The same program, built into the firmware or a vendor's own package | It cannot, or it takes only the vendor's format |
+| 3. [Script](https://docs.reflex.ispx.co/guides/script/) | A small script that reads the gateway and its Wi-Fi, and does not test the line | Neither will run on it |
 
 The container comes first because the gateway installs, limits, restarts
-and removes it, and it is kept apart from the firmware.
+and removes it for you.
 
 ## Try it
 
@@ -48,14 +49,21 @@ The [quickstart](https://docs.reflex.ispx.co/guides/quickstart/) sends the repor
 
 ## Limitations
 
-- The container has been proven on prplOS 5.2.1, emulated, and the script
-  under busybox. [What was seen](https://docs.reflex.ispx.co/reference/compatibility/).
-- Wi-Fi is read from Broadcom radios only. Any other needs
-  [a pack](https://docs.reflex.ispx.co/packs/) written for its tool.
-- There is no package for any vendor's own format.
-- History is kept in memory, and does not survive a reboot.
+- **Wi-Fi details need a Broadcom gateway.** On other chipsets, reflex
+  reports on the line and the gateway but not the Wi-Fi.
+- **What it can see depends on the gateway.** Some firmware does not let an
+  installed app send pings, or read the Wi-Fi.
+- **It observes and does not fix.** It never changes a setting or starts a
+  Wi-Fi scan, so nearby networks are as current as the gateway's own last
+  scan.
+- **The script does not test the line.** It reads the gateway and its Wi-Fi
+  only.
+- **A restart clears unsent results.** They are kept in memory, so results
+  waiting for a collector are lost if the gateway restarts.
+- **Some gateways need a package of their own.** None is supplied for any
+  vendor's format.
 
-[The rest](https://docs.reflex.ispx.co/overview/intro/#limitations).
+[Where it has been run](https://docs.reflex.ispx.co/reference/compatibility/).
 
 ## Build
 
