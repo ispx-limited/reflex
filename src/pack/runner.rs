@@ -104,7 +104,7 @@ struct Mark {
     offset: u64,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct State {
     item: Item,
     due: u64,
@@ -118,7 +118,20 @@ struct State {
     failed: Option<&'static str>,
 }
 
-#[derive(Debug, Default)]
+impl State {
+    fn new(item: Item) -> State {
+        State {
+            item,
+            due: 0,
+            mark: None,
+            latest: Parsed::default(),
+            read: false,
+            failed: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
 struct Window {
     /// (count block, key value) -> sum, with the record it came from.
     counts: Vec<(String, String, u64, Record)>,
@@ -126,9 +139,9 @@ struct Window {
 }
 
 /// The pack's state: what each item last produced, and the window so far.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Runner {
-    pack: Pack,
+    pack: Arc<Pack>,
     states: Vec<State>,
     window: Window,
     slots: Slots,
@@ -147,16 +160,20 @@ fn now_s() -> u64 {
 
 impl Runner {
     pub fn new(pack: Pack) -> Runner {
-        let mut r = Runner {
+        let mut r = Runner::empty(Arc::new(pack));
+        r.discover();
+        r
+    }
+
+    fn empty(pack: Arc<Pack>) -> Runner {
+        Runner {
             pack,
             states: Vec::new(),
             window: Window::default(),
             slots: Slots::default(),
             error: None,
             floor: 0,
-        };
-        r.discover();
-        r
+        }
     }
 
     /// Reads no item more often than every `window_s` seconds, from the
@@ -175,14 +192,7 @@ impl Runner {
                 for item in items {
                     match old.iter().position(|s| s.item == item) {
                         Some(i) => self.states.push(old.swap_remove(i)),
-                        None => self.states.push(State {
-                            item,
-                            due: 0,
-                            mark: None,
-                            latest: Parsed::default(),
-                            read: false,
-                            failed: None,
-                        }),
+                        None => self.states.push(State::new(item)),
                     }
                 }
                 self.error = None;
@@ -209,42 +219,7 @@ impl Runner {
             s.due = now + s.item.every_s.max(self.floor);
             s.mark = mark;
             s.failed = failed;
-            let Some(t) = self.pack.template(s.item.template()) else {
-                continue;
-            };
-            let mut parsed = t.parse(&text);
-            // Each record carries the values the item was made with
-            // (RADIO=wl0), so an output can key on them.
-            for (_, recs) in &mut parsed.0 {
-                for r in recs.iter_mut() {
-                    for (k, v) in &s.item.vars {
-                        r.entry(k.clone())
-                            .or_insert_with(|| Value::String(v.clone()));
-                    }
-                }
-            }
-            for (c, by) in &t.counts {
-                if let Some(recs) = parsed.get(c) {
-                    for r in recs {
-                        let n = r.get(c).and_then(Value::as_u64).unwrap_or(0);
-                        let key = r.get(by).map(Value::to_string).unwrap_or_default();
-                        match self
-                            .window
-                            .counts
-                            .iter_mut()
-                            .find(|w| w.0 == *c && w.1 == key)
-                        {
-                            Some(w) => w.2 += n,
-                            None => self.window.counts.push((c.clone(), key, n, r.clone())),
-                        }
-                    }
-                }
-            }
-            parsed
-                .0
-                .retain(|(b, _)| !t.counts.iter().any(|(c, _)| c == b));
-            s.latest = parsed;
-            s.read = true;
+            self.absorb(i, &text);
         }
         self.states
             .iter()
@@ -252,6 +227,91 @@ impl Runner {
             .min()
             .unwrap_or(60)
             .max(1)
+    }
+
+    /// Takes what item `i` printed: its records replace its last ones, and
+    /// its counts add to the window's.
+    fn absorb(&mut self, i: usize, text: &str) {
+        let s = &mut self.states[i];
+        let Some(t) = self.pack.template(s.item.template()) else {
+            return;
+        };
+        let mut parsed = t.parse(text);
+        // Each record carries the values the item was made with
+        // (RADIO=wl0), so an output can key on them.
+        for (_, recs) in &mut parsed.0 {
+            for r in recs.iter_mut() {
+                for (k, v) in &s.item.vars {
+                    r.entry(k.clone())
+                        .or_insert_with(|| Value::String(v.clone()));
+                }
+            }
+        }
+        for (c, by) in &t.counts {
+            if let Some(recs) = parsed.get(c) {
+                for r in recs {
+                    let n = r.get(c).and_then(Value::as_u64).unwrap_or(0);
+                    let key = r.get(by).map(Value::to_string).unwrap_or_default();
+                    match self
+                        .window
+                        .counts
+                        .iter_mut()
+                        .find(|w| w.0 == *c && w.1 == key)
+                    {
+                        Some(w) => w.2 += n,
+                        None => self.window.counts.push((c.clone(), key, n, r.clone())),
+                    }
+                }
+            }
+        }
+        parsed
+            .0
+            .retain(|(b, _)| !t.counts.iter().any(|(c, _)| c == b));
+        s.latest = parsed;
+        s.read = true;
+    }
+
+    /// A runner that collects nothing itself: it is handed what a gateway
+    /// collected, and reports it as that gateway's own agent would.
+    #[cfg(feature = "receiver")]
+    pub fn receiving(pack: Arc<Pack>) -> Runner {
+        Runner::empty(pack)
+    }
+
+    /// What the gateway got from item `id`. An item no pack here has is
+    /// left out.
+    #[cfg(feature = "receiver")]
+    pub fn received(&mut self, id: &str, text: &str, exit: i32) {
+        let i = match self.states.iter().position(|s| s.item.id == id) {
+            Some(i) => i,
+            None => {
+                // A gateway has a few dozen; the IDs are its own word.
+                let Some(item) = (self.states.len() < 512)
+                    .then(|| self.pack.recipe.item(id))
+                    .flatten()
+                else {
+                    return;
+                };
+                self.states.push(State::new(item));
+                self.states.len() - 1
+            }
+        };
+        let run = matches!(self.states[i].item.action, Action::Run { .. });
+        self.states[i].failed = match exit {
+            0 => None,
+            _ if !run => Some("Unreadable"),
+            127 => Some("NotFound"),
+            124 => Some("Timeout"),
+            _ => Some("Exit"),
+        };
+        self.absorb(i, text);
+    }
+
+    /// Forgets the items the gateway no longer has, such as those of an
+    /// interface that went.
+    #[cfg(feature = "receiver")]
+    pub fn keep(&mut self, ids: &[String]) {
+        self.states.retain(|s| ids.contains(&s.item.id));
     }
 
     /// Closes the window: the values of the items read in it as (path,
@@ -265,6 +325,13 @@ impl Runner {
     pub fn close(&mut self, now: u64, window_s: u64) -> Vec<(String, Value)> {
         self.floor = window_s;
         self.tick(now);
+        let params = self.report(now);
+        self.discover();
+        params
+    }
+
+    /// The window's values, from what was read in it, which ends it.
+    pub fn report(&mut self, now: u64) -> Vec<(String, Value)> {
         let mut records: Vec<(String, Record, bool)> = Vec::new();
         for s in &mut self.states {
             for (b, recs) in &s.latest.0 {
@@ -297,7 +364,6 @@ impl Runner {
         params.push(("Pack.FailedItems".into(), json!(failed.join(","))));
         params.push(("Pack.CollectMS".into(), json!(self.window.collect_ms)));
         self.window.collect_ms = 0;
-        self.discover();
         params
     }
 }

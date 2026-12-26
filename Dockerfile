@@ -36,6 +36,35 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM scratch AS binaries
 COPY --from=build /out/ /
 
+# `reflex receive`, which runs on a server: the agent with the receiver in,
+# and with panics that unwind, so one bad report cannot stop it.
+FROM build AS build-receiver
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target-receiver \
+    set -e; mkdir -p /receiver; export CARGO_PROFILE_RELEASE_PANIC=unwind CARGO_TARGET_DIR=/src/target-receiver; \
+    for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do \
+      cargo zigbuild --locked --release --target "$t" --features receiver,pack-broadcom-wl; \
+      cp "target-receiver/$t/release/reflex" "/receiver/reflex-receiver-$t"; \
+    done
+
+FROM scratch AS receiver-binaries
+COPY --from=build-receiver /receiver/ /
+
+FROM --platform=$BUILDPLATFORM busybox:1.36 AS pick-receiver
+ARG TARGETARCH
+COPY --from=build-receiver /receiver/ /out/
+RUN case "$TARGETARCH" in \
+      amd64) t=x86_64-unknown-linux-musl ;; \
+      arm64) t=aarch64-unknown-linux-musl ;; \
+      *) echo "unsupported $TARGETARCH" >&2; exit 1 ;; \
+    esac; cp "/out/reflex-receiver-$t" /reflex
+
+FROM scratch AS receiver
+COPY --from=pick-receiver /reflex /usr/bin/reflex
+USER 65534:65534
+EXPOSE 8081
+ENTRYPOINT ["/usr/bin/reflex", "receive"]
+
 FROM --platform=$BUILDPLATFORM busybox:1.36 AS pick
 ARG TARGETARCH
 ARG TARGETVARIANT

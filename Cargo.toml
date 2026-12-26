@@ -16,6 +16,8 @@ serde_json = "1"
 # with zig and no cmake.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
 webpki-roots = { version = "1", optional = true }
+# Decompresses the script's reports. Only the ISP's side needs it.
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"], optional = true }
 
 [features]
 default = ["tls"]
@@ -23,6 +25,9 @@ tls = ["dep:rustls", "dep:webpki-roots"]
 # A pack compiled into the binary (docs/packs.md): the build can run that
 # pack without a pack directory in its configuration file.
 pack-broadcom-wl = []
+# `reflex receive`, the ISP's side of the script (src/receive.rs). Never in
+# a build that goes on a gateway.
+receiver = ["dep:miniz_oxide"]
 
 # Size first: the smallest target leaves about 7 MB of disk and 14 MB of
 # memory for the whole application.

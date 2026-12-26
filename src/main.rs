@@ -17,6 +17,8 @@ mod http;
 mod install;
 mod pack;
 mod probe;
+#[cfg(feature = "receiver")]
+mod receive;
 mod report;
 mod stats;
 mod usp;
@@ -52,6 +54,11 @@ fn main() {
     let mut args = std::env::args().skip(1);
     if std::env::args().nth(1).as_deref() == Some("pack") {
         std::process::exit(pack::cli(std::env::args().skip(2).collect()));
+    }
+    #[cfg(feature = "receiver")]
+    if std::env::args().nth(1).as_deref() == Some("receive") {
+        let args = std::env::args().skip(2).collect();
+        std::process::exit(receive::cli(args, load_packs));
     }
     let mut path = std::env::var("REFLEX_CONFIG").unwrap_or_else(|_| DEFAULT_CONFIG.into());
     let mut once = false;
@@ -373,14 +380,9 @@ fn sleep_or_stop(window: Duration) -> bool {
     }
 }
 
-/// The packs to collect with, merged into one: the directories the
-/// configuration file names, comma separated, else those compiled into
-/// the build. Their collection runs on its own thread; the window loop
-/// takes their values when a window closes.
-fn start_pack(
-    dirs: &str,
-    window_s: u64,
-) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner::Runner>>> {
+/// The packs `dirs` names, comma separated, merged into one, else those
+/// compiled into the build.
+fn load_packs(dirs: &str) -> Result<pack::runner::Pack, String> {
     let packs: Result<Vec<_>, String> = if dirs.trim().is_empty() {
         pack::embedded::packs().into_iter().collect()
     } else {
@@ -398,7 +400,17 @@ fn start_pack(
             })
             .collect()
     };
-    match packs.and_then(pack::runner::Pack::merge) {
+    packs.and_then(pack::runner::Pack::merge)
+}
+
+/// Collects with the packs the configuration file names. Their collection
+/// runs on its own thread; the window loop takes their values when a
+/// window closes.
+fn start_pack(
+    dirs: &str,
+    window_s: u64,
+) -> Option<std::sync::Arc<std::sync::Mutex<pack::runner::Runner>>> {
+    match load_packs(dirs) {
         Ok(p) => {
             eprintln!(
                 "reflex: pack {} with {} templates",
