@@ -258,7 +258,10 @@ impl Receiver {
         }
     }
 
-    /// Answers one report with a status, and why when it is refused.
+    /// Answers one report with a status, and why when it is refused. One
+    /// taken is a 200 and not a 204: OpenWrt's uclient-fetch calls an
+    /// answer with no Content-Length a broken connection, and the script
+    /// would send the report again.
     fn take(&self, auth: &str, body: &[u8]) -> Result<u16, (u16, String)> {
         let user = basic_user(auth).ok_or((401, "no Basic credential".to_string()))?;
         let plain;
@@ -305,7 +308,7 @@ impl Receiver {
         if let Some(g) = &mut held {
             g.runner = runner;
             g.seen = seen;
-            return Ok(204);
+            return Ok(200);
         }
         let mut all = self.gateways.lock().unwrap();
         all.retain(|_, g| g.try_lock().map_or(true, |g| g.seen.elapsed() < FORGET));
@@ -313,7 +316,7 @@ impl Receiver {
             auth.to_string(),
             Arc::new(Mutex::new(Gateway { runner, seen })),
         );
-        Ok(204)
+        Ok(200)
     }
 
     fn answer(&self, c: TcpStream) {
@@ -337,16 +340,12 @@ impl Receiver {
         } else {
             ""
         };
-        let length = if status == 204 {
-            String::new()
-        } else {
-            format!("Content-Length: {}\r\n", why.len())
-        };
         let mut c = c;
         let _ = write!(
             c,
-            "HTTP/1.1 {status} {}\r\n{auth}{length}Connection: close\r\n\r\n{why}",
-            if status < 300 { "OK" } else { "Refused" }
+            "HTTP/1.1 {status} {}\r\n{auth}Content-Length: {}\r\nConnection: close\r\n\r\n{why}",
+            if status < 300 { "OK" } else { "Refused" },
+            why.len()
         );
     }
 
@@ -506,7 +505,7 @@ mod tests {
         let (url, rx) = collector(vec![204]);
         let r = Receiver::new(url, linux());
         let body = report("SN1", &[("loadavg", 0, LOADAVG), ("link.eth0", 0, "up\n")]);
-        assert_eq!(r.take(AUTH, &body), Ok(204));
+        assert_eq!(r.take(AUTH, &body), Ok(200));
         let q = rx.recv().unwrap();
         assert_eq!(q.auth, AUTH, "the gateway's own credential");
         let v = values(&q);
@@ -520,11 +519,33 @@ mod tests {
     }
 
     #[test]
+    fn an_answer_always_has_a_length() {
+        let (url, _rx) = collector(vec![204]);
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = l.local_addr().unwrap();
+        let r = Arc::new(Receiver::new(url, linux()));
+        std::thread::spawn(move || r.serve(l));
+        let body = report("SN1", &[("loadavg", 0, LOADAVG)]);
+        let mut c = TcpStream::connect(at).unwrap();
+        write!(
+            c,
+            "POST / HTTP/1.1\r\nAuthorization: {AUTH}\r\nContent-Length: {}\r\n\r\n",
+            body.len()
+        )
+        .unwrap();
+        c.write_all(&body).unwrap();
+        let mut answer = String::new();
+        c.read_to_string(&mut answer).unwrap();
+        assert!(answer.starts_with("HTTP/1.1 200 OK\r\n"), "{answer}");
+        assert!(answer.contains("\r\nContent-Length: 0\r\n"), "{answer}");
+    }
+
+    #[test]
     fn a_missing_tool_is_reported_as_the_agent_would() {
         let (url, rx) = collector(vec![204]);
         let r = Receiver::new(url, linux());
         let body = report("SN1", &[("loadavg", 127, ""), ("fdb.br-lan", 127, "")]);
-        assert_eq!(r.take(AUTH, &body), Ok(204));
+        assert_eq!(r.take(AUTH, &body), Ok(200));
         let v = values(&rx.recv().unwrap());
         // brctl is optional in the recipe, so only the file counts.
         assert_eq!(v[&format!("{ROOT}Pack.FailedItems")], "loadavg:Unreadable");
@@ -538,7 +559,7 @@ mod tests {
         assert_eq!(r.take(AUTH, &body).unwrap_err().0, 401);
         assert!(r.gateways.lock().unwrap().is_empty());
         rx.recv().unwrap();
-        assert_eq!(r.take(AUTH, &body), Ok(204));
+        assert_eq!(r.take(AUTH, &body), Ok(200));
         assert_eq!(r.gateways.lock().unwrap().len(), 1);
     }
 
