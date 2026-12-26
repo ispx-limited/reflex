@@ -25,6 +25,14 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # Merging the Release PR is what releases. Nothing goes out that has
+      # not been through every check on every emulated gateway.
+      - uses: actions/checkout@v4
+        if: "startsWith(github.event.head_commit.message, 'chore(main): release')"
+      - name: This code has been through every gateway
+        if: "startsWith(github.event.head_commit.message, 'chore(main): release')"
+        run: tests/gateways.py --check
+
       - name: Mint release token
         id: app
         if: vars.RELEASE_APP_ID != ''
