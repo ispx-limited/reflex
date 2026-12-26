@@ -29,8 +29,8 @@ emulated, and a release is not made until each check has a result on each:
   the iopsys additions, as [cpe-labs](https://github.com/ispx-limited/cpe-labs)
   builds it, which also lets an app send pings.
 
-It used less than 2 MB of memory on each. In a home with a hundred Wi-Fi
-devices, expect about 4.5 MB.
+It used less than 2 MB of memory on each, and stayed under 5 MB in our
+heaviest test.
 
 ## Tell us about yours
 
