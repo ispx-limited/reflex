@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/ispx-limited/reflex/compare/v0.8.0...v0.8.1) (2026-12-26)
+
+
+### Fixed
+
+* **packs:** a container without /sys/devices is not reported as a failed collection ([#22](https://github.com/ispx-limited/reflex/issues/22)) ([b6d3ba5](https://github.com/ispx-limited/reflex/commit/b6d3ba5bfaf837315920bc8f030fffc92037ee79))
+* **script:** the receiver's answer is one OpenWrt's web client accepts ([#24](https://github.com/ispx-limited/reflex/issues/24)) ([4bbb124](https://github.com/ispx-limited/reflex/commit/4bbb124b4e18de6c6190454cec6dedbc48b81df2))
+
 ## [0.8.0](https://github.com/ispx-limited/reflex/compare/v0.2.3...v0.8.0) (2026-12-26)
 
 
