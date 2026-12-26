@@ -63,7 +63,7 @@ want measured:
 | A ping socket (`net.ipv4.ping_group_range`) or `CAP_NET_RAW` | ICMP targets | They report that they are not permitted, and the others measure |
 | The gateway's own network, not one behind its NAT | Its interfaces, ports and bridges, and the line as it is | The container's own interface, and the line plus the gateway |
 | The gateway's `/proc` | The gateway's CPU and memory | Whatever the container's `/proc` shows |
-| `wl` and what it needs to run, with the `broadcom-wl` pack | Wi-Fi radios and clients | No Wi-Fi readings |
+| `wl`, and `acs_cli2` for the other channels, with what they need to run and the `broadcom-wl` pack | Wi-Fi radios, clients and channels | No Wi-Fi readings |
 
 Every report says where it measured from: see
 [Where it can measure](#where-it-can-measure).
@@ -181,7 +181,8 @@ new chipset or a new command is writing a pack, not a release. See
 `wl`: channel use and interference, noise, temperature, antenna chains,
 counters, each client's signal, rates and capabilities (the best MCS it
 takes included), each network's security and whether it is up, the
-channels a radio may use and must watch for radar on, and which clients
+channels a radio may use and must watch for radar on, how busy each
+channel around it is and how many networks are on it, and which clients
 are extenders on a backhaul network. `reflex pack test packs/broadcom-wl`
 checks its templates against the captured samples in `samples/`.
 
@@ -226,7 +227,8 @@ The `linux` pack reports the MAC address of every device in a bridge's
 forwarding table, where the agent can run `brctl`. The image has no
 tools of its own, so from a container that is only where the gateway
 lends one. The `broadcom-wl` pack reports each Wi-Fi client's MAC
-address and each network's name. That is personal data in most places:
+address and the names of the gateway's own networks. Neighbouring
+networks are counted, never named. That is personal data in most places:
 send it over `https://` or a network you trust, and keep it no longer
 than you need. No pack here reads host names or what a device connects
 to.
@@ -407,8 +409,9 @@ reflex is listed.
   variables.
 - Wi-Fi is read from Broadcom radios with `wl` only. Any other radio
   needs a pack written for its tool.
-- Packs only read. None starts a Wi-Fi scan or changes a setting, so
-  neighbouring networks are not reported.
+- Packs only read. None starts a Wi-Fi scan or changes a setting. What is
+  reported of other channels is the last survey Broadcom's channel daemon
+  made, and nothing where the firmware does not lend an app `acs_cli2`.
 - Over USP, a Get returns what packs read, but GetSupportedDM and
   GetInstances do not list those objects, so a Controller has to know the
   paths. They are in each pack's `outputs` file.

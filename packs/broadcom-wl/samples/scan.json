@@ -1,0 +1,27 @@
+{
+  "neighbour": [
+    {
+      "channel": 2
+    },
+    {
+      "channel": 11
+    },
+    {
+      "channel": 11
+    },
+    {
+      "channel": 1
+    },
+    {
+      "channel": 1
+    },
+    {
+      "channel": 1
+    }
+  ],
+  "record": [
+    {
+      "neighbours_heard": 6
+    }
+  ]
+}

@@ -96,4 +96,14 @@ bulkdata WiFi.ChannelChange.{at}.Chanspec channel_change.chanspec
 bulkdata WiFi.ChannelChange.{at}.Trigger channel_change.trigger
 bulkdata WiFi.ChannelChange.{at}.BackgroundNoise channel_change.bg_noise_dbm
 
+# The channels around each radio, one instance a channel. Busy is other
+# networks and interference, the sum the daemon scores a channel's busy
+# time by. APCount is the networks whose primary channel it is, and says
+# nothing of whose they are.
+bulkdata WiFi.Scan.{RADIO/channel}.Name survey.RADIO/channel
+bulkdata WiFi.Scan.{RADIO/channel}.Radio survey.RADIO
+bulkdata WiFi.Scan.{RADIO/channel}.Channel survey.channel
+bulkdata WiFi.Scan.{RADIO/channel}.Busy survey.obss+nocat
+bulkdata WiFi.Scan.{RADIO/channel}.APCount count neighbour with record.neighbours_heard
+
 json all

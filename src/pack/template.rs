@@ -119,6 +119,8 @@ enum Filter {
     Scale(f64),
     /// The number of bits set: an antenna mask as a count of antennas.
     Bits,
+    /// A Broadcom chanspec, `0x1804`, as its primary 20 MHz channel.
+    Channel,
     /// Every match of a repeated line kept, as a list, not just the first.
     Join,
     /// A fixed value in place of the matched text: the line says which
@@ -252,6 +254,10 @@ fn placeholder(body: &str, at: usize) -> Result<Seg, Error> {
                 filters.push(Filter::Bits);
                 continue;
             }
+            "channel" => {
+                filters.push(Filter::Channel);
+                continue;
+            }
             "join" => {
                 filters.push(Filter::Join);
                 continue;
@@ -273,7 +279,7 @@ fn placeholder(body: &str, at: usize) -> Result<Seg, Error> {
                     return err(
                         at,
                         format!(
-                            "unknown type or filter {p:?} (types: word int number mac ip ipv4 hex percent phrase rest; filters: upper lower scale(x) bits join set(x))"
+                            "unknown type or filter {p:?} (types: word int number mac ip ipv4 hex percent phrase rest; filters: upper lower scale(x) bits channel join set(x))"
                         ),
                     )
                 }
@@ -729,6 +735,29 @@ fn decimal(s: &str) -> Option<f64> {
     Some(if neg { -v } else { v })
 }
 
+/// The primary 20 MHz channel of a Broadcom chanspec in hex. The low byte
+/// is the channel at the middle of the width, and the sideband says which
+/// 20 MHz of it is the primary, counted from the lowest. The layout is the
+/// Linux kernel's `BRCMU_CHSPEC_D11AC_*` (brcmu_d11.h). A width it does
+/// not cover (80+80) is none rather than a wrong channel.
+fn primary_channel(chanspec: &str) -> Option<u64> {
+    let digits = chanspec.trim_start_matches("0x").trim_start_matches("0X");
+    let c = u16::from_str_radix(digits, 16).ok()?;
+    let twenties: i32 = match c & 0x3800 {
+        0x1000 => 1,
+        0x1800 => 2,
+        0x2000 => 4,
+        0x2800 => 8,
+        _ => return None,
+    };
+    let sideband = i32::from((c & 0x0700) >> 8);
+    if sideband >= twenties {
+        return None;
+    }
+    let channel = i32::from(c & 0xff) - 2 * (twenties - 1) + 4 * sideband;
+    u64::try_from(channel).ok().filter(|n| *n > 0)
+}
+
 /// The value of a placeholder's text, or none when it is not of its type.
 fn value(ty: Ty, raw: &str, filters: &[Filter]) -> Option<Value> {
     let mut v = match ty {
@@ -782,6 +811,7 @@ fn value(ty: Ty, raw: &str, filters: &[Filter]) -> Option<Value> {
                 Value::Number(Number::from_f64(n.as_f64()? * k)?)
             }
             (Filter::Bits, Value::Number(n)) => Value::from(n.as_u64()?.count_ones()),
+            (Filter::Channel, Value::String(s)) => Value::from(primary_channel(&s)?),
             (Filter::Join, v) => Value::Array(vec![v]),
             (Filter::Set(x), _) => Value::String(x.clone()),
             (_, other) => other,
@@ -798,6 +828,33 @@ mod tests {
     const STA: &str = include_str!("../../packs/broadcom-wl/samples/sta.txt");
     const AIRTIME: &str = include_str!("../../packs/broadcom-wl/samples/airtime.txt");
     const CHANIM: &str = include_str!("../../packs/broadcom-wl/samples/chanim.txt");
+
+    #[test]
+    fn a_chanspec_is_its_primary_channel() {
+        for (spec, channel) in [
+            ("0x1001", Some(1)),
+            ("0x100b", Some(11)),
+            // 40 MHz around channel 4: 2 is the lower half, 6 the upper.
+            ("0x1804", Some(2)),
+            ("0x1904", Some(6)),
+            ("0xd024", Some(36)),
+            // 80 MHz around channel 42.
+            ("0xe02a", Some(36)),
+            ("0xe12a", Some(40)),
+            ("0xe22a", Some(44)),
+            ("0xe32a", Some(48)),
+            // 160 MHz around channel 50.
+            ("0xe832", Some(36)),
+            ("0xef32", Some(64)),
+            // 80+80, a sideband the width has no room for, and no channel.
+            ("0xf02a", None),
+            ("0x1204", None),
+            ("0x1000", None),
+            ("zz", None),
+        ] {
+            assert_eq!(primary_channel(spec), channel, "{spec}");
+        }
+    }
     const DFS: &str = include_str!("../../packs/broadcom-wl/samples/dfs.txt");
     const ACS: &str = include_str!("../../packs/broadcom-wl/samples/acs.txt");
     const SYSLOG: &str = include_str!("../../packs/broadcom-wl/samples/syslog.txt");

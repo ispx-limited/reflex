@@ -22,5 +22,9 @@ run chaninfo.${RADIO} 3600 5 wl -i ${RADIO} chan_info
 # Not every firmware lends an app the channel daemon's tool or the system
 # log; where it does not, that is not a failure.
 optional run acs.${RADIO} 300 10 acs_cli2 -i ${RADIO} -R
+# What the daemon already knows of the other channels. A dump prints its
+# last survey and starts none.
+optional run scan.${RADIO} 300 10 acs_cli2 -i ${RADIO} dump scanresults
+optional run acschanim.${RADIO} 300 10 acs_cli2 -i ${RADIO} dump chanim
 optional follow syslog 15 /var/log/messages
 limit 131072

@@ -70,7 +70,15 @@ chan_info) cat /soak/samples/chaninfo.txt ;;
 *) exit 1 ;;
 esac
 WL
-printf '#!/bin/sh\ncat /soak/samples/acs.txt\n' >"$work/bin/acs_cli2"
+cat >"$work/bin/acs_cli2" <<'ACS'
+#!/bin/sh
+# acs_cli2 -i RADIO -R | dump WHAT
+case "$*" in
+*scanresults) cat /soak/samples/scan.txt ;;
+*"dump chanim") cat /soak/samples/acschanim.txt ;;
+*) cat /soak/samples/acs.txt ;;
+esac
+ACS
 chmod 0755 "$work/bin/wl" "$work/bin/acs_cli2"
 
 # The pack as shipped, with its radios named rather than found: a

@@ -95,7 +95,8 @@ tx nrate
 - Typed placeholders, a fixed set: `word` (default: up to whitespace),
   `int`, `number`, `mac`, `ip`, `ipv4`, `hex`, `rest` (to end of line). Filters
   after `|`: `upper`, `lower`, `scale(0.001)`, `bits` (the number of bits
-  set, an antenna mask as a count) and `join` (every match of a line that
+  set, an antenna mask as a count), `channel` (a Broadcom chanspec in hex,
+  `0x1804`, as its primary 20 MHz channel) and `join` (every match of a line that
   repeats within a record, as a list; a collector gets them comma
   separated) and `set(x)` (a fixed value in place of the matched text).
 
@@ -137,6 +138,20 @@ json all
 `bulkdata` is reflex's report, TR-181 Bulk Data JSON. `json all` is
 accepted and does nothing yet: it is kept for a consumer that takes the
 records whole.
+
+Two more forms cover a table that one field does not identify:
+
+```
+bulkdata WiFi.Scan.{RADIO/channel}.Name survey.RADIO/channel
+bulkdata WiFi.Scan.{RADIO/channel}.Busy survey.obss+nocat
+bulkdata WiFi.Scan.{RADIO/channel}.APCount count neighbour with record.neighbours_heard
+```
+
+Fields joined with `/` make one key, `wl0/36`, and fields joined with `+`
+are added. `count BLOCK with block.field` is how many of BLOCK's records
+have the instance's key. It is 0 where there are none, and left out when
+the command gave no answer: the record named after `with` is a line the
+command always prints.
 
 `{mac}` in a path is the record's key; reflex gives each key a stable
 instance number, held for a day after the key disappears. When an object
