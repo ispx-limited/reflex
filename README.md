@@ -128,16 +128,16 @@ or what a device connects to.
 
 ## Where it can measure
 
-At start the agent checks its default routes and gateways (IPv4 and IPv6),
-addresses, resolver and which ICMP sockets it may open, and reports them
-with every window. An execution environment that mounts no
+At start the agent checks its default routes and gateways (IPv4 and
+IPv6), addresses, resolver and which ICMP sockets it may open, and
+reports them with every window. An execution environment that mounts no
 `/etc/resolv.conf` gets the DNS forwarder on its own host where there is
-one, else the default gateway, which runs the LAN's, as its resolver, and names are then looked up
-directly, as they are when `Resolver` is configured: the C library would
-spend its whole timeout failing first. ICMP uses an
-unprivileged ping socket where `net.ipv4.ping_group_range` allows, a raw
-socket where the environment grants `CAP_NET_RAW`, and otherwise reports
-ICMP as unavailable while TCP and DNS keep measuring.
+one, else the default gateway, which runs the LAN's, as its resolver,
+and names are then looked up directly, as they are when `Resolver` is
+configured: the C library would spend its whole timeout failing first.
+ICMP uses an unprivileged ping socket where `net.ipv4.ping_group_range`
+allows, a raw socket where the environment grants `CAP_NET_RAW`, and
+otherwise reports ICMP as unavailable while TCP and DNS keep measuring.
 
 ## Gateways without USP
 
@@ -305,8 +305,9 @@ reflex is listed.
   needs a pack written for its tool.
 - Packs only read. None starts a Wi-Fi scan or changes a setting, so
   neighbouring networks are not reported.
-- What packs collect goes out in the reports. Over USP the agent's data
-  model says how collection went, not the values.
+- Over USP, a Get returns what packs read, but GetSupportedDM and
+  GetInstances do not list those objects, so a Controller has to know the
+  paths. They are in each pack's `outputs` file.
 - A build without the default `tls` feature takes `http://` URLs only.
 - The USP Service does not take search expressions in paths, and a Set is
   applied whole or not at all.
