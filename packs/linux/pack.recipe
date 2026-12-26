@@ -22,7 +22,8 @@ read link.${IF} 300 /sys/class/net/${IF}/operstate
 # the file does, so a board without one is not a failure.
 read kernel 10800 /proc/version
 read cpu 10800 /proc/cpuinfo
-read cpus 10800 /sys/devices/system/cpu/online
+# A container is often given no /sys/devices, hence optional.
+optional read cpus 10800 /sys/devices/system/cpu/online
 each DT match /proc/device-tree/mode[l] 3
 read board.${DT} 10800 /proc/device-tree/${DT}
 # Which client is behind which port: each bridge's forwarding table, and
