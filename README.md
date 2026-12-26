@@ -1,27 +1,122 @@
 # reflex
 
-A quality-of-experience agent for broadband gateways. It runs inside the
-gateway as one small native process, probes latency, loss and DNS over IPv4
-and IPv6, and reports per window as TR-181 Bulk Data JSON, on stdout and
-pushed to a collector. Where the gateway runs a USP Broker it is also a
-USP Service: a Controller reads, configures and commands it as
-`Device.X_ISPX-CO_Reflex.`.
+A quality-of-experience agent that an ISP installs on its subscribers'
+broadband gateways. It measures the line from the gateway itself, reads
+how the gateway and its Wi-Fi are doing, and reports to the ISP every few
+minutes.
 
-Beside its probes it reads the gateway itself through [packs](#packs):
-memory, CPU, interfaces and the bridge table on any Linux gateway, and
-radios and Wi-Fi clients where the radio is Broadcom's.
+- **Probes:** latency, loss and jitter over ICMP, TCP and UDP (STAMP), DNS
+  lookups and HTTP fetches, over IPv4 and IPv6. When a target degrades it
+  can trace the path to it.
+- **The gateway:** memory, CPU, interfaces and wired ports, and Broadcom
+  radios with their Wi-Fi clients, through [packs](#packs). How much of
+  this it can read depends on what the gateway lets it see.
+- **Reports:** over USP, as objects of the gateway's own data model, or
+  over HTTP to a collector, as TR-181 Bulk Data JSON. It needs no
+  particular ACS.
 
-It is built for the space a gateway's execution environment leaves an app:
-static binaries of about 1.4 MB for armv7 and 1.9 MB for x86_64 (TLS
-included) and a few megabytes of memory. Probes run no host tools. A pack
-runs only the commands its recipe names.
+## Ways to run it
 
-## Run
+In order of preference. Use the first one the gateway can do.
+
+| | What runs | Use it when | Status |
+|---|---|---|---|
+| 1. [Container](#container) | An OCI image holding one static binary | The gateway has an execution environment that takes OCI images | Released |
+| 2. [Binary](#binary) | The same binary, as a process of the firmware or in a vendor's own package | There is no such environment, or it takes another package format | Released, without a package or start script |
+| 3. [Script](#script) | A shell script and the gateway's own tools | Nothing can be built for the gateway's processor | Not available yet |
+
+A container comes first because the gateway's software module management
+installs, limits, restarts and removes it, and it is kept apart from the
+firmware. The other two usually run as part of the firmware, as root.
+
+### Container
+
+An ISP installs the image from its ACS or USP Controller, through the
+gateway's software module management: `Device.SoftwareModules.`, first
+defined in TR-157 and now part of TR-181. USP calls it `InstallDU()` and
+TR-069 calls it `ChangeDUState`. The image is
+`ghcr.io/ispx-limited/reflex:<version>`, for armv7, arm64 and amd64.
+
+These are the arguments an install on prplOS 5.2.1 needed:
+
+```
+Device.SoftwareModules.InstallDU(
+  URL="docker://ghcr.io/ispx-limited/reflex:<version>-<amd64, arm64 or armv7>",
+  UUID="<a version 5 UUID>",
+  ExecutionEnvRef="generic",
+  HostObject=[{Source="/var/run/usp", Destination="/run/usp", Options="type=mount,bind,create=dir"}],
+  NetworkConfig={AccessInterfaces=[{Reference="Lan"},{Reference="Wan"}]})
+```
+
+The container sees only what the install gives it, so ask for what you
+want measured:
+
+| Give it | For | Without it |
+|---|---|---|
+| A network that reaches the WAN | Every probe, and reports over HTTP | Targets fail and nothing is delivered, though the install looks healthy |
+| The USP Broker's sockets | Settings, results and events over USP | Settings come from a file or the collector, and results go over HTTP |
+| A ping socket (`net.ipv4.ping_group_range`) or `CAP_NET_RAW` | ICMP targets | They report that they are not permitted, and the others measure |
+| The gateway's own network, not one behind its NAT | Its interfaces, ports and bridges, and the line as it is | The container's own interface, and the line plus the gateway |
+| The gateway's `/proc` | The gateway's CPU and memory | Whatever the container's `/proc` shows |
+| `wl`, and `acs_cli2` for the other channels, with what they need to run and the `broadcom-wl` pack | Wi-Fi radios, clients and channels | No Wi-Fi readings |
+
+Every report says where it measured from: see
+[Where it can measure](#where-it-can-measure).
+
+The image starts with [`config.example.json`](config.example.json), which
+probes public addresses and reports nowhere. Set your own targets and
+collector before a rollout, in one of these ways:
+
+- **Over USP**, with a Set. It applies without a restart and is kept
+  across a reboot.
+- **With a file**, `config.json` in a directory mounted at `/etc/reflex`,
+  or built into an image of your own. Mount the directory and not the
+  file: the agent replaces the file to save a change, and cannot replace
+  one that is itself a mount.
+- **From the collector**, once the file says where it is: see
+  [What the collector tells the agent](#what-the-collector-tells-the-agent).
+
+Environment variables given at install do not set targets or the
+collector.
+
+### Binary
+
+Each release carries a static binary per architecture that needs nothing
+from the gateway but its kernel: about 1.4 MB for armv7 and 1.9 MB for
+x86_64, TLS included. It is the same program as the image holds.
+
+What goes around it is yours to supply: a configuration file, something
+that starts it after the WAN is up and restarts it, and the vendor's
+package format where the gateway takes one. Stop it with SIGTERM, and it
+sends the window it was in the middle of. For a gateway with no app
+runtime at all, the cpecontainers guide to
+[gateways with no app runtime](https://cpecontainers.io/guides/legacy/)
+covers delivering and signing one.
+
+Run as a process of the firmware, it sees the gateway's own network,
+files and tools, so it can read more than most containers. That is also
+why it comes second: nothing then keeps it apart from the firmware.
+
+### Script
+
+For gateways that can run neither. reflex has no script version yet, and
+one could not do everything here: a shell has no STAMP, no path trace and
+no USP Service. Until there is one, the cpecontainers
+[script-template](https://github.com/cpecontainers/script-template) is a
+working loader and runner for collecting a gateway's command output.
+
+## Try it
+
+With Docker and no gateway:
 
 ```bash
-cargo run -- --config config.example.json --once   # one short window, then exit
-cargo run -- --caps                                  # what the agent can see here
+docker run --rm ghcr.io/ispx-limited/reflex:<version> --once   # probe every target once, report, exit
+docker run --rm ghcr.io/ispx-limited/reflex:<version> --caps   # what the agent can see from here
 ```
+
+From source, `cargo run -- --config config.example.json --once`.
+
+## Configuration
 
 Configuration is a JSON file (`--config`, `REFLEX_CONFIG`, or
 `/etc/reflex/config.json`). Its keys are the writable parameters of the
@@ -45,6 +140,8 @@ thing:
 }
 ```
 
+## Reports
+
 Each window is one Bulk Data `Report` entry: `CollectionTime` plus every
 known parameter of the model by its full path, for example
 `Device.X_ISPX-CO_Reflex.Target.1.Result.P95RTT`. Round trips are in
@@ -55,17 +152,17 @@ data model document validated against TR-181 2.21 in CI; the readable
 form, [docs/data-model.md](docs/data-model.md), is generated from it by
 `scripts/dm-doc.py`.
 
-## History and outages
+### History and outages
 
 The agent keeps its last `HistoryWindows` windows in memory, and no more
-than 2 MB of them: a pack's readings ride in every window, so a home with
-many Wi-Fi clients keeps fewer windows rather than outgrowing its
-container. When the
-collector is unreachable it keeps them, and when the collector returns it
-sends every window it missed, oldest first, several to a POST in one Bulk
-Data `Report` array. Windows older than the history are dropped, and
-`Collector.DroppedWindows` counts them. Nothing is written to flash, so the history survives
-a collector outage but not a gateway reboot.
+than 2 MB of them: a pack's readings ride in every window, so a home
+with many Wi-Fi clients keeps fewer windows rather than outgrowing its
+container. When the collector is unreachable it keeps them, and when the
+collector returns it sends every window it missed, oldest first, several
+to a POST in one Bulk Data `Report` array. Windows older than the
+history are dropped, and `Collector.DroppedWindows` counts them. Nothing
+is written to flash, so the history survives a collector outage but not
+a gateway reboot.
 
 ## Packs
 
@@ -84,12 +181,13 @@ channel around it is and how many networks are on it, and which clients
 are extenders on a backhaul network. `reflex pack test packs/broadcom-wl`
 checks its templates against the captured samples in `samples/`.
 
-Two ways to run it on a gateway with a Broadcom radio and `wl` on the path:
+It needs `wl` where the agent can run it. The image does not carry this
+pack, so there are two ways to use it:
 
 - The release binary `reflex-armv7-unknown-linux-musleabihf-broadcom-wl`
-  has the pack compiled in and needs nothing else.
-- Any other binary reads a pack directory named in the configuration
-  file, so the pack can change without a new binary:
+  has the pack compiled in.
+- Any other build, the image included, reads a pack directory named in
+  the configuration file, so the pack can change without a new binary:
 
   ```json
   { "Bootstrap": { "Pack": "linux,/etc/reflex/packs/broadcom-wl" } }
@@ -121,12 +219,14 @@ one and report as one `Pack`.
 ### What packs report about a home
 
 The `linux` pack reports the MAC address of every device in a bridge's
-forwarding table, on gateways that have `brctl`. The `broadcom-wl` pack
-reports each Wi-Fi client's MAC address and the names of the gateway's
-own networks. Neighbouring networks are counted, never named. That is
-personal data in most places: send it over `https://` or a network you
-trust, and keep it no longer than you need. No pack here reads host
-names or what a device connects to.
+forwarding table, where the agent can run `brctl`. The image has no
+tools of its own, so from a container that is only where the gateway
+lends one. The `broadcom-wl` pack reports each Wi-Fi client's MAC
+address and the names of the gateway's own networks. Neighbouring
+networks are counted, never named. That is personal data in most places:
+send it over `https://` or a network you trust, and keep it no longer
+than you need. No pack here reads host names or what a device connects
+to.
 
 ## Where it can measure
 
@@ -140,6 +240,25 @@ configured: the C library would spend its whole timeout failing first.
 ICMP uses an unprivileged ping socket where `net.ipv4.ping_group_range`
 allows, a raw socket where the environment grants `CAP_NET_RAW`, and
 otherwise reports ICMP as unavailable while TCP and DNS keep measuring.
+
+## USP
+
+When a Broker's socket is present (`/var/run/usp/broker_controller_path`,
+or `/run/usp/` as app environments mount it; `REFLEX_USP_SOCKET`
+overrides), the agent registers `Device.X_ISPX-CO_Reflex.` with it and
+serves Get, Set, Add and Delete of `Target` rows, GetInstances,
+GetSupportedDM, the `ProbeNow()`, `HTTPTest()` and `PathTrace()` commands,
+and the `Degraded!` and `Recovered!` events. `PathTrace()` needs no
+privilege: it sends UDP probes with rising hop limits and reads the
+routers' ICMP errors from the socket's error queue. With `AutoPathTrace`
+on, a target that degrades is traced and the hops ride in its `Degraded!`
+event.
+A Set is validated like the configuration file, applied without a restart,
+and written back to the file. Events and command results go to the
+subscriptions the Broker places on the agent's
+`Device.LocalAgent.Subscription.` table, so a Controller must subscribe to
+`OperationComplete` on the object before it can call `ProbeNow()`, as
+obuspa requires of any asynchronous command.
 
 ## Gateways without USP
 
@@ -231,25 +350,6 @@ window later. And on SIGTERM it closes the window early and delivers it
 before it exits, so a clean stop loses nothing. A kill or a power cut
 does lose the window in progress.
 
-## USP
-
-When a Broker's socket is present (`/var/run/usp/broker_controller_path`,
-or `/run/usp/` as app environments mount it; `REFLEX_USP_SOCKET`
-overrides), the agent registers `Device.X_ISPX-CO_Reflex.` with it and
-serves Get, Set, Add and Delete of `Target` rows, GetInstances,
-GetSupportedDM, the `ProbeNow()`, `HTTPTest()` and `PathTrace()` commands,
-and the `Degraded!` and `Recovered!` events. `PathTrace()` needs no
-privilege: it sends UDP probes with rising hop limits and reads the
-routers' ICMP errors from the socket's error queue. With `AutoPathTrace`
-on, a target that degrades is traced and the hops ride in its `Degraded!`
-event.
-A Set is validated like the configuration file, applied without a restart,
-and written back to the file. Events and command results go to the
-subscriptions the Broker places on the agent's
-`Device.LocalAgent.Subscription.` table, so a Controller must subscribe to
-`OperationComplete` on the object before it can call `ProbeNow()`, as
-obuspa requires of any asynchronous command.
-
 ## Build
 
 ```bash
@@ -283,12 +383,6 @@ pull the multi-architecture tag and needs one of these.
 No gateway we know of checks these at install. They are for whoever
 serves the package to the gateway to check first.
 
-The image is what a gateway with an OCI-capable execution environment
-installs (OpenWrt, prplOS, Docker). A gateway whose software module
-management takes another package format needs the static binary for its
-architecture, a configuration file and a start script wrapped in that
-format; nothing in the binary is specific to a platform.
-
 ## Herder
 
 [`herder/`](herder/) holds configuration for running reflex under
@@ -303,6 +397,11 @@ reflex is listed.
 
 ## Limitations
 
+- The container has been proven on prplOS 5.2.1, emulated. ICMP was not
+  permitted there. Results from other gateways are welcome.
+- There is no script version, no package for any vendor's format, and no
+  way to set targets or the collector from install-time environment
+  variables.
 - Wi-Fi is read from Broadcom radios with `wl` only. Any other radio
   needs a pack written for its tool.
 - Packs only read. None starts a Wi-Fi scan or changes a setting. What is
