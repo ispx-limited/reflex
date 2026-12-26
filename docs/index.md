@@ -37,22 +37,22 @@ hide:
 
 <div class="ispx-card" markdown>
 ### How the line is doing
-Latency, loss and jitter over ICMP, TCP and STAMP, DNS lookups and HTTP fetches, summarised every few minutes. A target that degrades can be traced.
+How fast and how reliably the gateway reaches the places you choose, and where on the way it slows down.
 </div>
 
 <div class="ispx-card" markdown>
 ### How the Wi-Fi is doing
-On Broadcom radios: channel load and noise, the channels around it, and each client's signal, rates and retries.
+How crowded the channels are, and how well each device is connected. Needs a gateway with Broadcom Wi-Fi.
 </div>
 
 <div class="ispx-card" markdown>
 ### How the gateway is doing
-Memory, CPU, interfaces, wired ports, and which device is behind which port.
+How busy it is, and what is plugged into it.
 </div>
 
 <div class="ispx-card" markdown>
-### Without tying you to an ACS
-Results go over USP as part of the gateway's own data model, or over HTTP to any collector as TR-181 Bulk Data JSON.
+### With the systems you have
+It works with the ACS or USP Controller you already run, or sends its reports straight to a server of yours.
 </div>
 
 </div>
@@ -63,6 +63,6 @@ In order of preference. Use the first one the gateway can do.
 
 | | What runs | Use it when |
 |---|---|---|
-| [Container](guides/container.md) | An OCI image, installed through the gateway's software module management | The gateway has an execution environment that takes OCI images |
-| [Binary](guides/binary.md) | The same program, as a process of the firmware or in a vendor's own package | There is no such environment |
-| [Script](guides/script.md) | A shell script and the gateway's own tools, which only collect | Nothing can be built for the gateway's processor |
+| [Container](guides/container.md) | An app the ACS installs on the gateway, kept apart from its firmware | The gateway can run containers |
+| [Binary](guides/binary.md) | The same program, built into the firmware or a vendor's own package | It cannot, or it takes only the vendor's format |
+| [Script](guides/script.md) | A small script that reads the gateway and its Wi-Fi, and does not test the line | Neither will run on it |

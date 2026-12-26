@@ -35,3 +35,6 @@ serves the package to the gateway to check first.
 docker build --target binaries -o out .     # static musl binaries per architecture, and an armv7 build with the broadcom-wl pack compiled in
 docker buildx build --platform linux/arm/v7,linux/arm64,linux/amd64 -t reflex .
 ```
+
+A build with `--no-default-features` leaves TLS out, is about 1 MB smaller,
+and reports to `http://` addresses only.

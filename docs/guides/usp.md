@@ -19,6 +19,14 @@ obuspa requires of any asynchronous command.
 
 To install it with the Broker's sockets, see [Container](container.md).
 
+## Limits
+
+- A Set is applied whole or not at all.
+- Search expressions in paths are not supported.
+- A Get returns what [packs](packs.md) read, but GetSupportedDM and
+  GetInstances do not list those objects. Their paths are in each pack's
+  `outputs` file.
+
 ## Herder
 
 [`herder/`](https://github.com/ispx-limited/reflex/tree/main/herder) holds configuration for running reflex under
