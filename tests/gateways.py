@@ -2,6 +2,7 @@
 """Runs reflex on emulated gateways and says what it did on each.
 
   tests/gateways.py BINARIES [prplos] [openwrt] [rdkb]
+  tests/gateways.py --check      has the code here been through all of it?
 
 BINARIES is a folder with reflex-x86_64-unknown-linux-musl,
 reflex-aarch64-unknown-linux-musl and reflex-receiver-x86_64-unknown-linux-musl:
@@ -14,8 +15,11 @@ failure: there is no "not tried". Takes about fifteen minutes, needs docker,
 /dev/kvm and the harness images of https://github.com/ispx-limited/cpe-labs
 (prplos-harness, openwrt-harness, rdkb-harness; PRPLOS_IMAGE and so on name
 others). Everything it starts is its own, and is removed.
+
+A full run without a failure writes tests/gateways.md, with a hash of the code
+it ran. A release is refused while that is not the code being released.
 """
-import concurrent.futures, json, os, re, shutil, subprocess, sys, tempfile, time, uuid
+import concurrent.futures, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, uuid
 
 R = "Device.X_ISPX-CO_Reflex."
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -353,14 +357,44 @@ def test(kind, bins):
         return kind, g.result
 
 
+def code():
+    """A hash of what runs on a gateway, release numbers aside."""
+    h = hashlib.sha256()
+    for path in sorted(p for d in ("src", "packs", "script") for p in glob.glob(f"{ROOT}/{d}/**", recursive=True)
+                       if os.path.isfile(p) and "/samples/" not in p) + [f"{ROOT}/config.image.json"]:
+        with open(path, "rb") as f:
+            text = re.sub(rb"(?m)^VERSION=.*$", b"", f.read())
+        h.update(os.path.relpath(path, ROOT).encode() + b"\0" + text + b"\0")
+    return h.hexdigest()
+
+
+def record(table):
+    with open(f"{ROOT}/tests/gateways.md", "w") as f:
+        f.write("# What reflex did on each gateway\n\nWritten by `tests/gateways.py`, not by hand.\n\n"
+                f"{table}\n\nRun {time.strftime('%Y-%m-%d')}, code {code()}\n")
+
+
+def checked():
+    try:
+        with open(f"{ROOT}/tests/gateways.md") as f:
+            ran = re.search(r"code (\w+)", f.read())[1]
+    except (OSError, TypeError):
+        ran = None
+    if ran != code():
+        sys.exit("this code has not been through tests/gateways.py on every gateway: run it, and commit tests/gateways.md")
+    print("tests/gateways.md is for this code")
+
+
 def main():
+    if sys.argv[1:] == ["--check"]:
+        return checked()
     if len(sys.argv) < 2 or not os.path.isdir(sys.argv[1]) or not set(sys.argv[2:]) <= set(CTL):
         sys.exit(__doc__)
     kinds = sys.argv[2:] or list(CTL)
     with concurrent.futures.ThreadPoolExecutor() as pool:
         results = dict(pool.map(lambda k: test(k, os.path.abspath(sys.argv[1])), kinds))
     bad = 0
-    print("\n| Check | " + " | ".join(kinds) + " |\n|---|" + "---|" * len(kinds))
+    table = ["| Check | " + " | ".join(kinds) + " |", "|---|" + "---|" * len(kinds)]
     for check in CHECKS:
         row = []
         for kind in kinds:
@@ -370,8 +404,13 @@ def main():
             elif got != "pass":
                 bad += 1
             row.append(got)
-        print(f"| {check} | " + " | ".join(row) + " |")
-    sys.exit(f"\n{bad} without a pass" if bad else 0)
+        table.append(f"| {check} | " + " | ".join(row) + " |")
+    table = "\n".join(table)
+    print("\n" + table)
+    if bad:
+        sys.exit(f"\n{bad} without a pass")
+    if set(kinds) == set(CTL):
+        record(table)
 
 
 if __name__ == "__main__":

@@ -20,6 +20,11 @@ memory and disk on some gateways, so a new dependency, thread or buffer
 needs its cost stated in the pull request: binary size and resident
 memory before and after.
 
+Before a release, `tests/gateways.py` runs it on emulated prplOS, OpenWrt and
+RDK-B: installed, measuring, restarted and removed, and the script beside it.
+Every check needs a result on every gateway, and the release is refused
+until `tests/gateways.md` is for the code being released.
+
 ## The data model comes first
 
 `docs/reflex-1-0-0.xml` is the contract. Configuration keys, report
