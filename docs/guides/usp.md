@@ -14,8 +14,10 @@ A Set is validated like the configuration file, applied without a restart,
 and written back to the file. Events and command results go to the
 subscriptions the Broker places on the agent's
 `Device.LocalAgent.Subscription.` table, so a Controller must subscribe to
-`OperationComplete` on the object before it can call `ProbeNow()`, as
-obuspa requires of any asynchronous command.
+`OperationComplete` for a command before it can call it, as obuspa
+requires of any asynchronous command. Name each command in the
+`ReferenceList`, such as `Device.X_ISPX-CO_Reflex.ProbeNow()`: obuspa
+refuses the object's own path for this type of subscription.
 
 To install it with the Broker's sockets, see [Container](container.md).
 
