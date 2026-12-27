@@ -1,0 +1,1 @@
+{"departure":[{"iface":"phy1-ap0","mac":"02:5e:01:02:00:04"},{"iface":"phy0-ap0","mac":"02:5e:01:01:00:03"},{"iface":"phy1-ap0","mac":"02:5e:01:02:00:04"}],"departures":[{"departures":2,"mac":"02:5e:01:02:00:04"},{"departures":1,"mac":"02:5e:01:01:00:03"}]}

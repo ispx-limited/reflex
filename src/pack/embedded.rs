@@ -1,6 +1,6 @@
 //! The packs a build carries in its binary (docs/packs.md, section 5):
-//! `linux` in every build, and a build named for a chipset's pack that pack
-//! too. A configuration file that names packs replaces them, each by
+//! `linux` in every build, and a build with a chipset pack's feature that
+//! pack too. A configuration file that names packs replaces them, each by
 //! directory or by the name of one compiled in (`named`), which is how a
 //! pack a build carries but does not run by default is turned on.
 
@@ -9,9 +9,8 @@ use super::runner::Pack;
 /// The packs compiled into this build.
 pub fn packs() -> Vec<Result<Pack, String>> {
     let mut out = vec![linux()];
-    if let Some(p) = chipset() {
-        out.push(p);
-    }
+    out.extend(chipset());
+    out.extend(qualcomm_iw());
     out
 }
 
@@ -20,6 +19,7 @@ pub fn named(name: &str) -> Option<Result<Pack, String>> {
     match name {
         "linux" => Some(linux()),
         "broadcom-wl" => chipset(),
+        "qualcomm-iw" => qualcomm_iw(),
         _ => None,
     }
 }
@@ -162,6 +162,57 @@ fn chipset() -> Option<Result<Pack, String>> {
     None
 }
 
+#[cfg(feature = "pack-qualcomm-iw")]
+fn qualcomm_iw() -> Option<Result<Pack, String>> {
+    Some(Pack::compile(
+        include_str!("../../packs/qualcomm-iw/pack.recipe"),
+        &[
+            (
+                "stations",
+                include_str!("../../packs/qualcomm-iw/templates/stations.tpl"),
+            ),
+            (
+                "info",
+                include_str!("../../packs/qualcomm-iw/templates/info.tpl"),
+            ),
+            (
+                "radio",
+                include_str!("../../packs/qualcomm-iw/templates/radio.tpl"),
+            ),
+            (
+                "network",
+                include_str!("../../packs/qualcomm-iw/templates/network.tpl"),
+            ),
+            (
+                "air",
+                include_str!("../../packs/qualcomm-iw/templates/air.tpl"),
+            ),
+            (
+                "survey",
+                include_str!("../../packs/qualcomm-iw/templates/survey.tpl"),
+            ),
+            (
+                "channels",
+                include_str!("../../packs/qualcomm-iw/templates/channels.tpl"),
+            ),
+            (
+                "neighbours",
+                include_str!("../../packs/qualcomm-iw/templates/neighbours.tpl"),
+            ),
+            (
+                "hostapd",
+                include_str!("../../packs/qualcomm-iw/templates/hostapd.tpl"),
+            ),
+        ],
+        include_str!("../../packs/qualcomm-iw/outputs"),
+    ))
+}
+
+#[cfg(not(feature = "pack-qualcomm-iw"))]
+fn qualcomm_iw() -> Option<Result<Pack, String>> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -172,5 +223,12 @@ mod tests {
             super::named("broadcom-wl").is_some(),
             cfg!(feature = "pack-broadcom-wl")
         );
+        assert_eq!(
+            super::named("qualcomm-iw").is_some(),
+            cfg!(feature = "pack-qualcomm-iw")
+        );
+        if let Some(p) = super::named("qualcomm-iw") {
+            p.unwrap();
+        }
     }
 }

@@ -1,0 +1,29 @@
+cpecontainers-recipe 1
+name qualcomm-iw
+# WiFi on a Qualcomm radio under the mainline ath11k driver, through iw,
+# with the interface names OpenWrt gives (phy0-ap0, phy1-ap1). Every
+# command reads; none starts a scan or changes anything.
+#
+# A radio is read through its first network, since iw asks an interface
+# and not a radio for the channel's airtime.
+each RADIO match /sys/class/net/phy[0-9]-ap0 4
+each BSS match /sys/class/net/phy[0-9]-ap[0-9] 4
+run stations.${BSS} 15 5 iw dev ${BSS} station dump
+run info.${BSS} 300 5 iw dev ${BSS} info
+# A network's security and EasyMesh role are hostapd's to tell. Not every
+# firmware lends an app its control socket. Where a network has WPS
+# configured this answer includes its passphrase: the template keeps the
+# two lines it names and nothing else is stored, logged or reported.
+optional run network.${BSS} 300 5 hostapd_cli -i ${BSS} get_config
+run radio.${RADIO} 60 5 iw dev ${RADIO} info
+# The survey is read three ways: the channel in use every window, as the
+# counters its airtime is worked out from; every channel the last scan
+# visited; and the list of channels, which does not change.
+run air.${RADIO} 15 5 iw dev ${RADIO} survey dump
+run survey.${RADIO} 300 5 iw dev ${RADIO} survey dump
+run channels.${RADIO} 3600 5 iw dev ${RADIO} survey dump
+# What the last scan heard. A dump prints it and starts none.
+run neighbours.${RADIO} 300 10 iw dev ${RADIO} scan dump
+# OpenWrt keeps its log in memory unless it is told to write a file.
+optional follow hostapd 15 /var/log/messages
+limit 131072

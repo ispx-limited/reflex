@@ -36,6 +36,31 @@ it was read in: a client's signal every window, a radio's antenna chains
 every fifth, a board's model a few times a day. A collector keeps the
 last value it had for anything a report leaves out.
 
+[`packs/qualcomm-iw`](https://github.com/ispx-limited/reflex/tree/main/packs/qualcomm-iw) reads a Qualcomm radio on the
+mainline ath11k driver through `iw`, with the interface names OpenWrt
+gives (`phy0-ap0`): how busy the channel is and how much of that is the
+radio's own sending and what is not Wi-Fi, noise, the channel and its
+width, each client's signal, rates, MCS, streams, counters and share of
+the air, and for every channel the last scan visited how busy it was and
+how many networks are on it. The image has it compiled in, and any build
+reads it from a directory, as above.
+
+Where the firmware lends an app `hostapd_cli`, it also reports each
+network's security and whether it is for clients or for an extender.
+hostapd's answer to that includes a network's passphrase when WPS is
+configured; the pack keeps the two lines it names, and nothing of the
+answer is stored, logged or reported.
+
+It reports less than `broadcom-wl`, because `iw` says less. The driver
+counts one receive time for every network's frames, so busy airtime is
+not split into the radio's own networks and others'. Temperature, antenna
+chains and radar state are not in what `iw` prints for an interface.
+
+It has not been run on a gateway. Its templates are written from `iw`'s
+source and the fields ath11k fills, and tested against the
+[cpe-labs chipset harness](https://github.com/ispx-limited/cpe-labs/tree/main/harness/chipset),
+which prints the same. Expect to adjust it against the first real radio.
+
 [`packs/linux`](https://github.com/ispx-limited/reflex/tree/main/packs/linux) is compiled into every build: the
 gateway's memory, CPU time, load and uptime from the kernel's own files,
 every network interface's counters and link state (the wired ports and
@@ -56,8 +81,8 @@ one and report as one `Pack`.
 The `linux` pack reports the MAC address of every device in a bridge's
 forwarding table, where the agent can run `brctl`. The image has no
 tools of its own, so from a container that is only where the gateway
-lends one. The `broadcom-wl` pack reports each Wi-Fi client's MAC
-address and the names of the gateway's own networks. Neighbouring
+lends one. The `broadcom-wl` and `qualcomm-iw` packs report each Wi-Fi
+client's MAC address and the names of the gateway's own networks. Neighbouring
 networks are counted, never named. That is personal data in most places:
 send it over `https://` or a network you trust, and keep it no longer
 than you need. No pack here reads host names or what a device connects

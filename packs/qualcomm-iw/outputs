@@ -1,0 +1,63 @@
+# Radios, by the RADIO each line ran for: the radio's first network. A
+# radio is named as the kernel names it (phy1), and its networks, clients
+# and scan say which radio they are on by that name.
+# iw gives a channel's time in milliseconds since the radio started, so
+# each share is how far a counter moved between two readings. Busy leaves
+# out the radio's own sending, as it does for other chipsets. The driver
+# counts one receive time for every network's frames, so there is no
+# split into this radio's networks and others'.
+bulkdata WiFi.Radio.{RADIO}.Name record.phy
+bulkdata WiFi.Radio.{RADIO}.Chanspec record.channel/width
+bulkdata WiFi.Radio.{RADIO}.Bandwidth record.width
+bulkdata WiFi.Radio.{RADIO}.Noise air.noise_dbm
+bulkdata WiFi.Radio.{RADIO}.Busy share air.busy_ms-tx_ms of air.active_ms
+bulkdata WiFi.Radio.{RADIO}.Idle share air.active_ms-busy_ms of air.active_ms
+bulkdata WiFi.Radio.{RADIO}.Tx share air.tx_ms of air.active_ms
+bulkdata WiFi.Radio.{RADIO}.NoCategory share air.busy_ms-rx_ms-tx_ms of air.active_ms
+bulkdata WiFi.Radio.{RADIO}.Channels record.channels
+
+# Networks, by interface.
+bulkdata WiFi.BSS.{BSS}.Name record.BSS
+bulkdata WiFi.BSS.{BSS}.SSID record.ssid
+bulkdata WiFi.BSS.{BSS}.Radio record.phy
+# What hostapd knows and iw does not: the network's security and whether
+# it is for clients or for an extender.
+bulkdata WiFi.BSS.{BSS}.Role record.role
+bulkdata WiFi.BSS.{BSS}.Security record.security
+
+# Clients, by MAC.
+bulkdata WiFi.Station.{mac}.MACAddress client.mac
+bulkdata WiFi.Station.{mac}.Active present
+bulkdata WiFi.Station.{mac}.Interface client.BSS
+bulkdata WiFi.Station.{mac}.Radio client.phy
+bulkdata WiFi.Station.{mac}.SignalStrength client.signal_dbm
+bulkdata WiFi.Station.{mac}.IdleSeconds client.idle_s
+bulkdata WiFi.Station.{mac}.ConnectedSeconds client.connected_s
+bulkdata WiFi.Station.{mac}.Mode client.mode
+bulkdata WiFi.Station.{mac}.TxMCS client.mcs
+bulkdata WiFi.Station.{mac}.TxNSS client.nss
+bulkdata WiFi.Station.{mac}.Bandwidth client.bandwidth_mhz
+bulkdata WiFi.Station.{mac}.TxRate client.tx_rate_kbps
+bulkdata WiFi.Station.{mac}.RxRate client.rx_rate_kbps
+bulkdata WiFi.Station.{mac}.BytesSent client.tx_bytes
+bulkdata WiFi.Station.{mac}.BytesReceived client.rx_bytes
+bulkdata WiFi.Station.{mac}.PacketsSent client.tx_packets
+bulkdata WiFi.Station.{mac}.PacketsReceived client.rx_packets
+bulkdata WiFi.Station.{mac}.TxFailures client.tx_failures
+bulkdata WiFi.Station.{mac}.Retries client.retries
+# The time the radio spent sending to the client and receiving from it,
+# of the time that passed between two readings.
+bulkdata WiFi.Station.{mac}.AirtimeUse share client.tx_us+rx_us of client.now_us
+bulkdata WiFi.Station.{mac}.Disassociations departures.departures
+
+# The channels around each radio, one instance a channel. Busy is the
+# share of the scan's time on the channel that it was busy. APCount is
+# the networks whose primary channel it is, and says nothing of whose
+# they are.
+bulkdata WiFi.Scan.{RADIO/channel}.Name scanned.phy/channel
+bulkdata WiFi.Scan.{RADIO/channel}.Radio scanned.phy
+bulkdata WiFi.Scan.{RADIO/channel}.Channel scanned.channel
+bulkdata WiFi.Scan.{RADIO/channel}.Busy percent scanned.busy_ms of scanned.active_ms
+bulkdata WiFi.Scan.{RADIO/channel}.APCount count heard with scanned.RADIO
+
+json all

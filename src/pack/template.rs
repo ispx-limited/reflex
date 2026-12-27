@@ -121,6 +121,8 @@ enum Filter {
     Bits,
     /// A Broadcom chanspec, `0x1804`, as its primary 20 MHz channel.
     Channel,
+    /// A frequency in MHz, `5180`, as its channel number.
+    Frequency,
     /// Every match of a repeated line kept, as a list, not just the first.
     Join,
     /// A fixed value in place of the matched text: the line says which
@@ -258,6 +260,10 @@ fn placeholder(body: &str, at: usize) -> Result<Seg, Error> {
                 filters.push(Filter::Channel);
                 continue;
             }
+            "frequency" => {
+                filters.push(Filter::Frequency);
+                continue;
+            }
             "join" => {
                 filters.push(Filter::Join);
                 continue;
@@ -279,7 +285,7 @@ fn placeholder(body: &str, at: usize) -> Result<Seg, Error> {
                     return err(
                         at,
                         format!(
-                            "unknown type or filter {p:?} (types: word int number mac ip ipv4 hex percent phrase rest; filters: upper lower scale(x) bits channel join set(x))"
+                            "unknown type or filter {p:?} (types: word int number mac ip ipv4 hex percent phrase rest; filters: upper lower scale(x) bits channel frequency join set(x))"
                         ),
                     )
                 }
@@ -758,6 +764,30 @@ fn primary_channel(chanspec: &str) -> Option<u64> {
     u64::try_from(channel).ok().filter(|n| *n > 0)
 }
 
+/// A scaled number: whole when scaling leaves it whole (Mbit/s to kbps),
+/// and without the noise binary fractions add to a decimal otherwise.
+fn scaled(v: f64) -> Option<Value> {
+    let v = (v * 1e6).round() / 1e6;
+    if v.fract() == 0.0 && v.abs() < 9e15 {
+        return Some(Value::from(v as i64));
+    }
+    Some(Value::Number(Number::from_f64(v)?))
+}
+
+/// The channel a centre frequency in MHz is, by IEEE 802.11's numbering
+/// of the 2.4, 5 and 6 GHz bands: 2412 is 1, 5180 is 36, 5955 is 1 again.
+/// A frequency that is no channel's is none rather than a wrong channel.
+fn frequency_channel(mhz: u64) -> Option<u64> {
+    let channel = match mhz {
+        2484 => return Some(14),
+        2412..=2472 => (mhz - 2407, 5),
+        5180..=5885 => (mhz - 5000, 5),
+        5955..=7115 => (mhz - 5950, 5),
+        _ => return None,
+    };
+    (channel.0 % channel.1 == 0).then_some(channel.0 / channel.1)
+}
+
 /// The value of a placeholder's text, or none when it is not of its type.
 fn value(ty: Ty, raw: &str, filters: &[Filter]) -> Option<Value> {
     let mut v = match ty {
@@ -807,13 +837,16 @@ fn value(ty: Ty, raw: &str, filters: &[Filter]) -> Option<Value> {
         v = match (f, v) {
             (Filter::Upper, Value::String(s)) => Value::String(s.to_uppercase()),
             (Filter::Lower, Value::String(s)) => Value::String(s.to_lowercase()),
-            (Filter::Scale(k), Value::Number(n)) => {
-                Value::Number(Number::from_f64(n.as_f64()? * k)?)
-            }
+            (Filter::Scale(k), Value::Number(n)) => scaled(n.as_f64()? * k)?,
             (Filter::Bits, Value::Number(n)) => Value::from(n.as_u64()?.count_ones()),
             (Filter::Channel, Value::String(s)) => Value::from(primary_channel(&s)?),
+            (Filter::Frequency, Value::Number(n)) => Value::from(frequency_channel(n.as_u64()?)?),
             (Filter::Join, v) => Value::Array(vec![v]),
-            (Filter::Set(x), _) => Value::String(x.clone()),
+            // A width or a count is set as the number it reads as.
+            (Filter::Set(x), _) => match x.parse::<i64>() {
+                Ok(n) => Value::from(n),
+                Err(_) => Value::String(x.clone()),
+            },
             (_, other) => other,
         };
     }
@@ -828,6 +861,41 @@ mod tests {
     const STA: &str = include_str!("../../packs/broadcom-wl/samples/sta.txt");
     const AIRTIME: &str = include_str!("../../packs/broadcom-wl/samples/airtime.txt");
     const CHANIM: &str = include_str!("../../packs/broadcom-wl/samples/chanim.txt");
+
+    #[test]
+    fn a_frequency_is_its_channel() {
+        for (mhz, channel) in [
+            (2412, 1),
+            (2472, 13),
+            (2484, 14),
+            (5180, 36),
+            (5745, 149),
+            (5955, 1),
+            (6115, 33),
+        ] {
+            assert_eq!(frequency_channel(mhz), Some(channel), "{mhz} MHz");
+        }
+        for mhz in [0, 2400, 2414, 5000, 5182, 9000] {
+            assert_eq!(frequency_channel(mhz), None, "{mhz} MHz is no channel");
+        }
+        let t = Template::compile("frequency: {{ channel | int | frequency }} MHz").unwrap();
+        let p = t.parse("\tfrequency:\t\t\t5180 MHz\n");
+        assert_eq!(p["record"][0]["channel"], json!(36));
+    }
+
+    #[test]
+    fn a_scaled_number_is_whole_when_it_can_be_and_a_set_one_is_a_number() {
+        let t = Template::compile(
+            "tx bitrate: {{ kbps | number | scale(1000) }} {{ mode | set(HE) }} {{ width | set(20) }} {{ mcs | int }}\ninactive time: {{ idle_s | int | scale(0.001) }} ms",
+        )
+        .unwrap();
+        let p = t.parse("tx bitrate: 172.0 MBit/s HE-MCS 7\ninactive time: 11838 ms\n");
+        let r = &p["record"][0];
+        assert_eq!(r["kbps"], json!(172000));
+        assert_eq!(r["mode"], json!("HE"));
+        assert_eq!(r["width"], json!(20));
+        assert_eq!(r["idle_s"], json!(11.838));
+    }
 
     #[test]
     fn a_chanspec_is_its_primary_channel() {

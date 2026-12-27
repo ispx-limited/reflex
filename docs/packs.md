@@ -96,9 +96,12 @@ tx nrate
   `int`, `number`, `mac`, `ip`, `ipv4`, `hex`, `rest` (to end of line). Filters
   after `|`: `upper`, `lower`, `scale(0.001)`, `bits` (the number of bits
   set, an antenna mask as a count), `channel` (a Broadcom chanspec in hex,
-  `0x1804`, as its primary 20 MHz channel) and `join` (every match of a line that
+  `0x1804`, as its primary 20 MHz channel), `frequency` (a frequency in MHz
+  as its channel number, `5180` as 36) and `join` (every match of a line that
   repeats within a record, as a list; a collector gets them comma
-  separated) and `set(x)` (a fixed value in place of the matched text).
+  separated) and `set(x)` (a fixed value in place of the matched text, a
+  number when it reads as one). A scaled number is whole when scaling
+  leaves it whole.
 
 Tables, such as `bs_data` and `chanim_stats`:
 
@@ -148,10 +151,25 @@ bulkdata WiFi.Scan.{RADIO/channel}.APCount count neighbour with record.neighbour
 ```
 
 Fields joined with `/` make one key, `wl0/36`, and fields joined with `+`
-are added. `count BLOCK with block.field` is how many of BLOCK's records
-have the instance's key. It is 0 where there are none, and left out when
-the command gave no answer: the record named after `with` is a line the
-command always prints.
+and `-` are added and taken away. `count BLOCK with block.field` is how
+many of BLOCK's records have the instance's key. It is 0 where there are
+none, and left out when the command gave no answer: the record named
+after `with` is a line the command always prints.
+
+Two more turn a driver's times into shares, for a tool that prints
+milliseconds where another prints percentages:
+
+```
+bulkdata WiFi.Scan.{RADIO/channel}.Busy percent survey.busy_ms of survey.active_ms
+bulkdata WiFi.Radio.{RADIO}.Busy share air.busy_ms-tx_ms of air.active_ms
+```
+
+`percent A of B` is A as a percentage of B, both of one record. `share A
+of B` is for counters that only grow: how far A moved since the instance
+was last read, as a percentage of how far B did. It is left out of an
+instance's first reading, and of one where B did not move or either went
+back, which is a gateway that restarted. Both give a whole number, or one
+decimal place.
 
 `{mac}` in a path is the record's key; reflex gives each key a stable
 instance number, held for a day after the key disappears. When an object
@@ -212,9 +230,14 @@ on every change to the engine, so no engine change breaks a pack silently.
 ## 5. Builds and size
 
 `linux` is compiled into every build. A chipset pack is compiled in by a
-cargo feature, `pack-broadcom-wl` today, and any build can load a pack from
-a directory. A release carries the plain binary for each architecture and
-the armv7 one with `broadcom-wl` compiled in.
+cargo feature, `pack-broadcom-wl` or `pack-qualcomm-iw`, and any build can
+load a pack from a directory. A release carries the plain binary for each
+architecture and the armv7 one with `broadcom-wl` compiled in; the image
+carries both chipset packs.
+
+Packs that collect together keep their own variables. Two chipsets' packs
+both have a `RADIO`, each found where its driver puts it, and on a gateway
+with one chipset the other pack finds none and collects nothing.
 
 | Release binary | Size, 2026-12-26 |
 | --- | --- |

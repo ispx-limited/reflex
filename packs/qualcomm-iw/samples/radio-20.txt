@@ -1,0 +1,9 @@
+Interface phy0-ap0
+	ifindex 10
+	wdev 0x1
+	addr 02:5e:b8:62:80:00
+	ssid Home-0001
+	type AP
+	wiphy 0
+	channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	txpower 20.00 dBm

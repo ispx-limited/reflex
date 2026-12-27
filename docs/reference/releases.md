@@ -6,7 +6,8 @@ Each release publishes, from this repository's release workflow:
   the `broadcom-wl` pack compiled in, with `SHA256SUMS`, on the GitHub
   release. Each carries a build provenance attestation:
   `gh attestation verify reflex-aarch64-unknown-linux-musl --repo ispx-limited/reflex`.
-- An OCI image for the same three architectures at
+- An OCI image, with every chipset pack compiled in, for the same three
+  architectures at
   `ghcr.io/ispx-limited/reflex:<version>`, signed with cosign's keyless
   signing. The release's `image.txt` gives the digest:
 
