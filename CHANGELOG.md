@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/ispx-limited/reflex/compare/v0.8.1...v0.9.0) (2026-12-27)
+
+
+### Added
+
+* **packs:** Wi-Fi from a Qualcomm radio on ath11k, read through iw ([#28](https://github.com/ispx-limited/reflex/issues/28)) ([5692faa](https://github.com/ispx-limited/reflex/commit/5692faa1e4d7354c87a36d779a7fcd346b8068ab))
+
 ## [0.8.1](https://github.com/ispx-limited/reflex/compare/v0.8.0...v0.8.1) (2026-12-26)
 
 
