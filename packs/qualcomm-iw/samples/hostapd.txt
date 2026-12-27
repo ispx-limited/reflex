@@ -1,0 +1,5 @@
+Sun Dec 27 01:14:02 2026 daemon.info hostapd: phy1-ap0: STA 02:5e:01:02:00:04 IEEE 802.11: disassociated
+Sun Dec 27 01:14:02 2026 daemon.notice hostapd: phy1-ap0: AP-STA-DISCONNECTED 02:5e:01:02:00:04
+Sun Dec 27 01:15:41 2026 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.0.2.40 02:5e:01:02:00:02
+Sun Dec  7 09:02:11 2026 daemon.info hostapd: phy0-ap0: STA 02:5e:01:01:00:03 IEEE 802.11: disassociated
+Sun Dec  7 09:30:50 2026 daemon.info hostapd: phy1-ap0: STA 02:5e:01:02:00:04 IEEE 802.11: disassociated

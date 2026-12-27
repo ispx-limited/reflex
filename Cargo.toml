@@ -25,6 +25,7 @@ tls = ["dep:rustls", "dep:webpki-roots"]
 # A pack compiled into the binary (docs/packs.md): the build can run that
 # pack without a pack directory in its configuration file.
 pack-broadcom-wl = []
+pack-qualcomm-iw = []
 # `reflex receive`, the ISP's side of the script (src/receive.rs). Never in
 # a build that goes on a gateway.
 receiver = ["dep:miniz_oxide"]

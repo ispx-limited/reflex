@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     ls -l /out; \
     mkdir -p /image; \
     for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf; do \
-      cargo zigbuild --locked --release --target "$t" --features pack-broadcom-wl; \
+      cargo zigbuild --locked --release --target "$t" --features pack-broadcom-wl,pack-qualcomm-iw; \
       cp "target/$t/release/reflex" "/image/reflex-$t"; \
     done
 
@@ -43,7 +43,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target-receiver \
     set -e; mkdir -p /receiver; export CARGO_PROFILE_RELEASE_PANIC=unwind CARGO_TARGET_DIR=/src/target-receiver; \
     for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do \
-      cargo zigbuild --locked --release --target "$t" --features receiver,pack-broadcom-wl; \
+      cargo zigbuild --locked --release --target "$t" --features receiver,pack-broadcom-wl,pack-qualcomm-iw; \
       cp "target-receiver/$t/release/reflex" "/receiver/reflex-receiver-$t"; \
     done
 

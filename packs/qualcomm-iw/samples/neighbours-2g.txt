@@ -1,0 +1,30 @@
+BSS 02:00:00:00:01:01(on phy0-ap0)
+	last seen: 987.875s [boottime]
+	TSF: 1175708315000 usec (13d, 14:35:08)
+	freq: 2412
+	beacon interval: 100 TUs
+	capability: ESS Privacy ShortSlotTime (0x0411)
+	signal: -55.00 dBm
+	last seen: 2125 ms ago
+	Information elements from Probe Response frame:
+	SSID: NEIGHBOUR-01
+	DS Parameter set: channel 1
+	BSS Load:
+		 * station count: 7
+		 * channel utilisation: 17/255
+		 * available admission capacity: 0 [*32us]
+BSS 02:00:00:00:01:02(on phy0-ap0)
+	last seen: 988.732s [boottime]
+	TSF: 873166720000 usec (10d, 02:32:46)
+	freq: 2412
+	beacon interval: 100 TUs
+	capability: ESS Privacy ShortSlotTime (0x0411)
+	signal: -74.00 dBm
+	last seen: 1268 ms ago
+	Information elements from Probe Response frame:
+	SSID: NEIGHBOUR-02
+	DS Parameter set: channel 1
+	BSS Load:
+		 * station count: 7
+		 * channel utilisation: 17/255
+		 * available admission capacity: 0 [*32us]

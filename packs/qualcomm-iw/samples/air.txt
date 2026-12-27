@@ -1,0 +1,102 @@
+Survey data from phy1-ap0
+	frequency:			5180 MHz
+	noise:				-90 dBm
+	channel active time:		109 ms
+	channel busy time:		11 ms
+Survey data from phy1-ap0
+	frequency:			5200 MHz
+	noise:				-90 dBm
+	channel active time:		114 ms
+	channel busy time:		11 ms
+Survey data from phy1-ap0
+	frequency:			5220 MHz
+	noise:				-90 dBm
+	channel active time:		118 ms
+	channel busy time:		25 ms
+Survey data from phy1-ap0
+	frequency:			5240 MHz
+	noise:				-91 dBm
+	channel active time:		106 ms
+	channel busy time:		4 ms
+Survey data from phy1-ap0
+	frequency:			5260 MHz
+	noise:				-92 dBm
+	channel active time:		111 ms
+	channel busy time:		19 ms
+Survey data from phy1-ap0
+	frequency:			5280 MHz
+	noise:				-89 dBm
+	channel active time:		115 ms
+	channel busy time:		2 ms
+Survey data from phy1-ap0
+	frequency:			5300 MHz
+	noise:				-92 dBm
+	channel active time:		112 ms
+	channel busy time:		5 ms
+Survey data from phy1-ap0
+	frequency:			5320 MHz
+	noise:				-91 dBm
+	channel active time:		116 ms
+	channel busy time:		6 ms
+Survey data from phy1-ap0
+	frequency:			5500 MHz
+	noise:				-92 dBm
+	channel active time:		113 ms
+	channel busy time:		21 ms
+Survey data from phy1-ap0
+	frequency:			5520 MHz
+	noise:				-91 dBm
+	channel active time:		109 ms
+	channel busy time:		5 ms
+Survey data from phy1-ap0
+	frequency:			5540 MHz
+	noise:				-89 dBm
+	channel active time:		121 ms
+	channel busy time:		8 ms
+Survey data from phy1-ap0
+	frequency:			5560 MHz
+	noise:				-90 dBm
+	channel active time:		124 ms
+	channel busy time:		6 ms
+Survey data from phy1-ap0
+	frequency:			5580 MHz
+	noise:				-90 dBm
+	channel active time:		120 ms
+	channel busy time:		8 ms
+Survey data from phy1-ap0
+	frequency:			5600 MHz
+Survey data from phy1-ap0
+	frequency:			5620 MHz
+Survey data from phy1-ap0
+	frequency:			5640 MHz
+Survey data from phy1-ap0
+	frequency:			5660 MHz
+	noise:				-88 dBm
+	channel active time:		106 ms
+	channel busy time:		9 ms
+Survey data from phy1-ap0
+	frequency:			5680 MHz
+Survey data from phy1-ap0
+	frequency:			5700 MHz
+Survey data from phy1-ap0
+	frequency:			5745 MHz [in use]
+	noise:				-90 dBm
+	channel active time:		983045 ms
+	channel busy time:		403790 ms
+	channel receive time:		311485 ms
+	channel transmit time:		78284 ms
+Survey data from phy1-ap0
+	frequency:			5765 MHz
+	noise:				-91 dBm
+	channel active time:		109 ms
+	channel busy time:		7 ms
+Survey data from phy1-ap0
+	frequency:			5785 MHz
+	noise:				-91 dBm
+	channel active time:		113 ms
+	channel busy time:		15 ms
+Survey data from phy1-ap0
+	frequency:			5805 MHz
+	noise:				-90 dBm
+	channel active time:		114 ms
+	channel busy time:		6 ms

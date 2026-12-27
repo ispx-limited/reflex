@@ -49,8 +49,10 @@ The [quickstart](https://docs.reflex.ispx.co/guides/quickstart/) sends the repor
 
 ## Limitations
 
-- **Wi-Fi details need a Broadcom gateway.** On other chipsets, reflex
-  reports on the line and the gateway but not the Wi-Fi.
+- **Wi-Fi details need a Broadcom gateway.** There is a pack for Qualcomm
+  radios on OpenWrt's ath11k driver that has not been run on a gateway
+  yet. On other chipsets, reflex reports on the line and the gateway but
+  not the Wi-Fi.
 - **What it can see depends on the gateway.** Some firmware does not let an
   installed app send pings, or read the Wi-Fi.
 - **It observes and does not fix.** It never changes a setting or starts a

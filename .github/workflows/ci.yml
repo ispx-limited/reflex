@@ -25,6 +25,8 @@ jobs:
       - run: cargo test --locked
       - run: cargo clippy --all-targets --locked --features pack-broadcom-wl -- -D warnings
       - run: cargo test --locked --features pack-broadcom-wl
+      - run: cargo clippy --all-targets --locked --features pack-broadcom-wl,pack-qualcomm-iw -- -D warnings
+      - run: cargo test --locked --features pack-broadcom-wl,pack-qualcomm-iw
 
   binaries:
     runs-on: ubuntu-latest
@@ -72,9 +74,9 @@ jobs:
       # For the toolchain rust-toolchain.toml names, which is the one used.
       - run: rustup target add x86_64-unknown-linux-musl
       - run: shellcheck -s sh script/*.sh tests/script.sh
-      - run: cargo clippy --all-targets --locked --features receiver,pack-broadcom-wl -- -D warnings
-      - run: cargo test --locked --features receiver,pack-broadcom-wl
-      - run: cargo build --locked --release --no-default-features --features receiver,pack-broadcom-wl --target x86_64-unknown-linux-musl
+      - run: cargo clippy --all-targets --locked --features receiver,pack-broadcom-wl,pack-qualcomm-iw -- -D warnings
+      - run: cargo test --locked --features receiver,pack-broadcom-wl,pack-qualcomm-iw
+      - run: cargo build --locked --release --no-default-features --features receiver,pack-broadcom-wl,pack-qualcomm-iw --target x86_64-unknown-linux-musl
       - run: tests/script.sh target/x86_64-unknown-linux-musl/release/reflex
 
   data-model:

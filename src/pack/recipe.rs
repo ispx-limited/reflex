@@ -70,6 +70,8 @@ enum Line {
         timeout_s: u64,
         optional: bool,
     },
+    /// Where another pack's lines begin, in a recipe merged from several.
+    Pack,
 }
 
 /// A parsed recipe.
@@ -100,10 +102,13 @@ fn secs(s: &str, n: usize, what: &str) -> Result<u64, String> {
 
 impl Recipe {
     /// Appends another recipe's lines, so two packs collect as one: named
-    /// for both, with the larger limit.
+    /// for both, with the larger limit. Each keeps its own variables: two
+    /// chipsets' packs both have a RADIO, found in different places, and
+    /// one's radios are not the other's.
     pub fn merge(&mut self, other: Recipe) {
         self.name = format!("{}+{}", self.name, other.name);
         self.limit = self.limit.max(other.limit);
+        self.lines.push(Line::Pack);
         self.lines.extend(other.lines);
     }
 
@@ -235,101 +240,110 @@ impl Recipe {
     /// The concrete items, each variable's values found now (an `each
     /// match` lists the filesystem).
     pub fn expand(&self) -> Result<Vec<Item>, String> {
-        let mut vars: Vec<(String, Vec<String>)> = Vec::new();
-        for l in &self.lines {
-            if let Line::Each(var, e) = l {
-                let vals = match e {
-                    Each::List(w) => w.clone(),
-                    Each::Match { glob, part } => matches(glob, *part),
-                };
-                for v in &vals {
-                    if v.is_empty()
-                        || !v
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-                    {
-                        return Err(format!("each {var}: refusing the value {v:?}"));
-                    }
-                }
-                vars.push((var.clone(), vals));
-            }
-        }
         let mut out = Vec::new();
-        for l in &self.lines {
-            let Line::Item {
-                id,
-                every_s,
-                kind,
-                rest,
-                timeout_s,
-                optional,
-            } = l
-            else {
-                continue;
-            };
-            // The variables this line uses, and every combination of their
-            // values; a variable with no values makes no items.
-            let used: Vec<&(String, Vec<String>)> = vars
-                .iter()
-                .filter(|(v, _)| {
-                    let t = format!("${{{v}}}");
-                    id.contains(&t) || rest.iter().any(|a| a.contains(&t))
-                })
-                .collect();
-            let mut combos: Vec<Vec<(String, String)>> = vec![Vec::new()];
-            for (v, vals) in &used {
-                combos = combos
-                    .into_iter()
-                    .flat_map(|c| {
-                        vals.iter().map(move |x| {
-                            let mut c = c.clone();
-                            c.push((v.clone(), x.clone()));
-                            c
-                        })
-                    })
-                    .collect();
-            }
-            for c in combos {
-                let sub = |s: &str| {
-                    let mut s = s.to_string();
-                    for (v, x) in &c {
-                        s = s.replace(&format!("${{{v}}}"), x);
-                    }
-                    s
-                };
-                let id = sub(id);
-                let args: Vec<String> = rest.iter().map(|a| sub(a)).collect();
-                for a in std::iter::once(&id).chain(&args) {
-                    if a.contains("${")
-                        || a.chars().any(|ch| ";|&`<>\n".contains(ch))
-                        || a.contains("$(")
-                    {
-                        return Err(format!("{id}: refusing {a:?}"));
-                    }
-                }
-                let action = match *kind {
-                    "run" => Action::Run {
-                        argv: args,
-                        timeout_s: *timeout_s,
-                    },
-                    "read" => Action::Read {
-                        path: args[0].clone(),
-                    },
-                    _ => Action::Follow {
-                        path: args[0].clone(),
-                    },
-                };
-                out.push(Item {
-                    id,
-                    optional: *optional,
-                    every_s: *every_s,
-                    action,
-                    vars: c,
-                });
-            }
+        for pack in self.lines.split(|l| *l == Line::Pack) {
+            out.extend(expand(pack)?);
         }
         Ok(out)
     }
+}
+
+/// The items of one pack's lines, for the values its variables have now.
+fn expand(lines: &[Line]) -> Result<Vec<Item>, String> {
+    let mut vars: Vec<(String, Vec<String>)> = Vec::new();
+    for l in lines {
+        if let Line::Each(var, e) = l {
+            let vals = match e {
+                Each::List(w) => w.clone(),
+                Each::Match { glob, part } => matches(glob, *part),
+            };
+            for v in &vals {
+                if v.is_empty()
+                    || !v
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+                {
+                    return Err(format!("each {var}: refusing the value {v:?}"));
+                }
+            }
+            vars.push((var.clone(), vals));
+        }
+    }
+    let mut out = Vec::new();
+    for l in lines {
+        let Line::Item {
+            id,
+            every_s,
+            kind,
+            rest,
+            timeout_s,
+            optional,
+        } = l
+        else {
+            continue;
+        };
+        // The variables this line uses, and every combination of their
+        // values; a variable with no values makes no items.
+        let used: Vec<&(String, Vec<String>)> = vars
+            .iter()
+            .filter(|(v, _)| {
+                let t = format!("${{{v}}}");
+                id.contains(&t) || rest.iter().any(|a| a.contains(&t))
+            })
+            .collect();
+        let mut combos: Vec<Vec<(String, String)>> = vec![Vec::new()];
+        for (v, vals) in &used {
+            combos = combos
+                .into_iter()
+                .flat_map(|c| {
+                    vals.iter().map(move |x| {
+                        let mut c = c.clone();
+                        c.push((v.clone(), x.clone()));
+                        c
+                    })
+                })
+                .collect();
+        }
+        for c in combos {
+            let sub = |s: &str| {
+                let mut s = s.to_string();
+                for (v, x) in &c {
+                    s = s.replace(&format!("${{{v}}}"), x);
+                }
+                s
+            };
+            let id = sub(id);
+            let args: Vec<String> = rest.iter().map(|a| sub(a)).collect();
+            for a in std::iter::once(&id).chain(&args) {
+                if a.contains("${")
+                    || a.chars().any(|ch| ";|&`<>\n".contains(ch))
+                    || a.contains("$(")
+                {
+                    return Err(format!("{id}: refusing {a:?}"));
+                }
+            }
+            let action = match *kind {
+                "run" => Action::Run {
+                    argv: args,
+                    timeout_s: *timeout_s,
+                },
+                "read" => Action::Read {
+                    path: args[0].clone(),
+                },
+                _ => Action::Follow {
+                    path: args[0].clone(),
+                },
+            };
+            out.push(Item {
+                id,
+                optional: *optional,
+                every_s: *every_s,
+                action,
+                vars: c,
+            });
+        }
+    }
+    Ok(out)
 }
 
 /// The `part`th `/`-separated part of each path matching `glob`, sorted.
@@ -430,6 +444,26 @@ mod tests {
                 path: "/var/log/messages".into()
             }
         );
+    }
+
+    #[test]
+    fn merged_packs_keep_their_own_variables() {
+        // Two chipsets' packs both call their radios RADIO. On a gateway
+        // with one chipset the other's has no values, which must leave
+        // the first pack's lines as they were.
+        let mut r = Recipe::parse(
+            "cpecontainers-recipe 1\nname a\neach RADIO list wl0 wl1\nrun chanim.${RADIO} 15 5 wl -i ${RADIO} chanim_stats\n",
+        )
+        .unwrap();
+        r.merge(
+            Recipe::parse(
+                "cpecontainers-recipe 1\nname b\neach RADIO match /nonexistent/phy[0-9]-ap0 3\nrun air.${RADIO} 15 5 iw dev ${RADIO} survey dump\nfollow hostapd 15 /var/log/messages\n",
+            )
+            .unwrap(),
+        );
+        assert_eq!(r.name, "a+b");
+        let ids: Vec<String> = r.expand().unwrap().into_iter().map(|i| i.id).collect();
+        assert_eq!(ids, ["chanim.wl0", "chanim.wl1", "hostapd"]);
     }
 
     #[test]

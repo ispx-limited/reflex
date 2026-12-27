@@ -35,6 +35,15 @@
 //! beside a record holding `block.field`, which the same command's output
 //! ends with, for the same variables (the same RADIO).
 //!
+//! `bulkdata PATH percent block.a of block.b` reports a as a percentage of
+//! b, both of one record: a scan's busy milliseconds of the milliseconds it
+//! listened. `bulkdata PATH share block.a of block.b` does the same for
+//! counters that only grow, taking how far each moved since the instance
+//! was last read: a radio's busy time of its time on the channel. It is
+//! left out of the first reading, and of one where b did not move or
+//! either went back (the gateway restarted). Fields joined with `+` and
+//! `-` are added and taken away first: `busy_ms-tx_ms`.
+//!
 //! `json` lines are for consumers that take records whole; reflex's
 //! exporter does not use them yet.
 
@@ -50,21 +59,60 @@ pub const MAX_INSTANCES: usize = 64;
 /// The FIELD of a line that reports presence rather than a record's value.
 const PRESENT: &str = "present";
 
-/// `FIELD` of a record: one field, several joined with `/`, or the sum of
-/// several joined with `+`. None unless every one is there.
+/// `FIELD` of a record: one field, several joined with `/`, or several
+/// added and taken away, joined with `+` and `-`. None unless every one
+/// is there.
 fn lookup(r: &Record, spec: &str) -> Option<Value> {
     if spec.contains('/') {
         let parts: Option<Vec<String>> = spec.split('/').map(|f| r.get(f).map(text)).collect();
         return Some(Value::String(parts?.join("/")));
     }
-    if spec.contains('+') {
-        let sum: Option<i64> = spec
-            .split('+')
-            .map(|f| r.get(f).and_then(Value::as_i64))
-            .sum();
-        return sum.map(Value::from);
+    if spec.contains(['+', '-']) {
+        return number(r, spec).map(whole);
     }
     r.get(spec).cloned()
+}
+
+/// The number `spec` comes to in a record: one field, or several joined
+/// with `+` and `-`.
+fn number(r: &Record, spec: &str) -> Option<f64> {
+    let mut total = 0.0;
+    let mut sign = 1.0;
+    let mut rest = spec;
+    loop {
+        let end = rest.find(['+', '-']).unwrap_or(rest.len());
+        total += sign * r.get(&rest[..end]).and_then(Value::as_f64)?;
+        if end == rest.len() {
+            return Some(total);
+        }
+        sign = if rest.as_bytes()[end] == b'-' {
+            -1.0
+        } else {
+            1.0
+        };
+        rest = &rest[end + 1..];
+    }
+}
+
+/// A number as a collector should read it: whole when it is, to one
+/// decimal place when it is not.
+fn whole(v: f64) -> Value {
+    let v = (v * 10.0).round() / 10.0;
+    if v.fract() == 0.0 && v.abs() < 9e15 {
+        Value::from(v as i64)
+    } else {
+        Value::from(v)
+    }
+}
+
+/// What a line reports of its field, when not the field itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Of {
+    /// The field as a percentage of this one, of the same record.
+    Percent(String),
+    /// How far the field moved since the instance was last read, as a
+    /// percentage of how far this one did.
+    Share(String),
 }
 
 fn text(v: &Value) -> String {
@@ -95,6 +143,7 @@ struct Map {
     suffix: String,
     block: String,
     field: String,
+    of: Option<Of>,
 }
 
 /// A parsed `outputs` file.
@@ -140,6 +189,29 @@ impl Outputs {
                         with: (b.to_string(), f.to_string()),
                     });
                 }
+                ["bulkdata", path, how @ ("percent" | "share"), field, "of", of] => {
+                    let (Some((block, field)), Some((of_block, of))) =
+                        (field.split_once('.'), of.split_once('.'))
+                    else {
+                        return Err(format!("outputs line {n}: {how} needs block.field of block.field"));
+                    };
+                    if block != of_block {
+                        return Err(format!("outputs line {n}: {how} takes both fields from one block, got {block:?} and {of_block:?}"));
+                    }
+                    let (prefix, key, suffix) = split_path(path, n)?;
+                    maps.push(Map {
+                        prefix,
+                        key,
+                        suffix,
+                        block: block.to_string(),
+                        field: field.to_string(),
+                        of: Some(if *how == "share" {
+                            Of::Share(of.to_string())
+                        } else {
+                            Of::Percent(of.to_string())
+                        }),
+                    });
+                }
                 ["bulkdata", path, field] => {
                     let (block, field) = if *field == PRESENT {
                         ("", PRESENT)
@@ -151,25 +223,14 @@ impl Outputs {
                     if field == PRESENT && !path.contains('{') {
                         return Err(format!("outputs line {n}: present needs a {{key}} in its path"));
                     }
-                    let (prefix, key, suffix) = match (path.find('{'), path.find('}')) {
-                        (Some(a), Some(b)) if a < b => {
-                            if path[b + 1..].contains('{') {
-                                return Err(format!("outputs line {n}: one {{key}} per path"));
-                            }
-                            (path[..a].to_string(), Some(path[a + 1..b].to_string()), path[b + 1..].to_string())
-                        }
-                        (None, None) => (String::new(), None, path.to_string()),
-                        _ => return Err(format!("outputs line {n}: a {{ without its }} in {path:?}")),
-                    };
-                    if key.is_some() && !prefix.ends_with('.') {
-                        return Err(format!("outputs line {n}: {{key}} must be a whole path segment"));
-                    }
+                    let (prefix, key, suffix) = split_path(path, n)?;
                     maps.push(Map {
                         prefix,
                         key,
                         suffix,
                         block: block.to_string(),
                         field: field.to_string(),
+                        of: None,
                     });
                 }
                 _ => {
@@ -183,11 +244,37 @@ impl Outputs {
     }
 }
 
+/// A path's prefix, the field that names its instance, and what follows.
+fn split_path(path: &str, n: usize) -> Result<(String, Option<String>, String), String> {
+    let (prefix, key, suffix) = match (path.find('{'), path.find('}')) {
+        (Some(a), Some(b)) if a < b => {
+            if path[b + 1..].contains('{') {
+                return Err(format!("outputs line {n}: one {{key}} per path"));
+            }
+            (
+                path[..a].to_string(),
+                Some(path[a + 1..b].to_string()),
+                path[b + 1..].to_string(),
+            )
+        }
+        (None, None) => (String::new(), None, path.to_string()),
+        _ => return Err(format!("outputs line {n}: a {{ without its }} in {path:?}")),
+    };
+    if key.is_some() && !prefix.ends_with('.') {
+        return Err(format!(
+            "outputs line {n}: {{key}} must be a whole path segment"
+        ));
+    }
+    Ok((prefix, key, suffix))
+}
+
 /// Instance numbers by key, per object prefix, held across windows.
 #[derive(Clone, Debug, Default)]
 pub struct Slots {
     // (prefix, key, number, last seen)
     held: Vec<(String, String, usize, u64)>,
+    // What a `share` line last read at a path: (path, field, of, when).
+    last: Vec<(String, f64, f64, u64)>,
 }
 
 impl Slots {
@@ -223,6 +310,20 @@ impl Slots {
 
     fn expire(&mut self, now: u64) {
         self.held.retain(|h| now.saturating_sub(h.3) < HOLD);
+        self.last.retain(|l| now.saturating_sub(l.3) < HOLD);
+    }
+
+    /// How far `a` moved since `path` was last read, as a percentage of
+    /// how far `b` did, and keeps both for the next reading. None for a
+    /// first reading, when `b` has not moved, or when either went back.
+    fn share(&mut self, path: &str, a: f64, b: f64, now: u64) -> Option<f64> {
+        let Some(l) = self.last.iter_mut().find(|l| l.0 == path) else {
+            self.last.push((path.to_string(), a, b, now));
+            return None;
+        };
+        let (da, db) = (a - l.1, b - l.2);
+        (l.1, l.2, l.3) = (a, b, now);
+        (da >= 0.0 && db > 0.0).then(|| 100.0 * da / db)
     }
 }
 
@@ -268,13 +369,28 @@ pub fn render_read(
     }
     for m in out.maps.iter().filter(|m| m.field != PRESENT) {
         for (_, r, read) in records.iter().filter(|(b, _, _)| *b == m.block) {
-            let Some(v) = lookup(r, &m.field) else {
-                continue;
+            // A line that reports a percentage needs both its fields, or
+            // the record is another line's.
+            let pair = match &m.of {
+                None => None,
+                Some(Of::Percent(of)) | Some(Of::Share(of)) => {
+                    match (number(r, &m.field), number(r, of)) {
+                        (Some(a), Some(b)) => Some((a, b)),
+                        _ => continue,
+                    }
+                }
             };
-            // A list (a `join` placeholder) is one value to a collector.
-            let v = &match &v {
-                Value::Array(a) => Value::String(a.iter().map(text).collect::<Vec<_>>().join(",")),
-                other => other.clone(),
+            let v = match pair {
+                Some(_) => Value::Null,
+                None => match lookup(r, &m.field) {
+                    // A list (a `join` placeholder) is one value to a
+                    // collector.
+                    Some(Value::Array(a)) => {
+                        Value::String(a.iter().map(text).collect::<Vec<_>>().join(","))
+                    }
+                    Some(other) => other,
+                    None => continue,
+                },
             };
             let path = match &m.key {
                 None => m.suffix.clone(),
@@ -293,9 +409,23 @@ pub fn render_read(
                     format!("{}{n}{}", m.prefix, m.suffix)
                 }
             };
-            if *read && !params.iter().any(|(p, _)| *p == path) {
-                params.push((path, v.clone()));
+            if !*read || params.iter().any(|(p, _)| *p == path) {
+                continue;
             }
+            let v = match (&m.of, pair) {
+                (Some(Of::Percent(_)), Some((a, b))) if b > 0.0 => 100.0 * a / b,
+                (Some(Of::Share(_)), Some((a, b))) => match slots.share(&path, a, b, now) {
+                    Some(p) => p,
+                    None => continue,
+                },
+                (None, _) => {
+                    params.push((path, v));
+                    continue;
+                }
+                _ => continue,
+            };
+            let v = whole(v.clamp(0.0, 100.0));
+            params.push((path, v));
         }
     }
     for c in &out.counts {
@@ -376,6 +506,99 @@ mod tests {
 
     fn rec(v: Value) -> Record {
         v.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn a_share_is_how_far_a_counter_moved_between_two_readings() {
+        let o = Outputs::parse(
+            "bulkdata WiFi.Radio.{RADIO}.Busy share air.busy_ms-tx_ms of air.active_ms\nbulkdata WiFi.Radio.{RADIO}.Tx share air.tx_ms of air.active_ms\n",
+        )
+        .unwrap();
+        let read = |active: u64, busy: u64, tx: u64| {
+            vec![(
+                "air".to_string(),
+                rec(
+                    json!({"RADIO": "phy0-ap0", "active_ms": active, "busy_ms": busy, "tx_ms": tx}),
+                ),
+            )]
+        };
+        let mut slots = Slots::default();
+        let get =
+            |p: &[(String, Value)], k: &str| p.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+
+        let p = render(&o, &read(100_000, 40_000, 10_000), &mut slots, 0);
+        assert_eq!(
+            get(&p, "WiFi.Radio.1.Busy"),
+            None,
+            "one reading is no share"
+        );
+        assert_eq!(get(&p, "WiFi.RadioNumberOfEntries"), Some(json!(1)));
+
+        // A minute on: busy for 24 s of it, 6 s of that sending.
+        let p = render(&o, &read(160_000, 64_000, 16_000), &mut slots, 60);
+        assert_eq!(get(&p, "WiFi.Radio.1.Busy"), Some(json!(30)));
+        assert_eq!(get(&p, "WiFi.Radio.1.Tx"), Some(json!(10)));
+
+        // The gateway restarted: its counters start again from nothing.
+        let p = render(&o, &read(5_000, 1_000, 500), &mut slots, 120);
+        assert_eq!(
+            get(&p, "WiFi.Radio.1.Busy"),
+            None,
+            "a counter that went back"
+        );
+        let p = render(&o, &read(65_000, 13_000, 3_500), &mut slots, 180);
+        assert_eq!(
+            get(&p, "WiFi.Radio.1.Tx"),
+            Some(json!(5)),
+            "and is measured from there"
+        );
+
+        // Nothing moved: the driver has not counted since.
+        let p = render(&o, &read(65_000, 13_000, 3_500), &mut slots, 240);
+        assert_eq!(get(&p, "WiFi.Radio.1.Tx"), None);
+    }
+
+    #[test]
+    fn a_percent_is_one_field_of_another_in_the_same_record() {
+        let o = Outputs::parse(
+            "bulkdata WiFi.Scan.{RADIO/channel}.Channel survey.channel\nbulkdata WiFi.Scan.{RADIO/channel}.Busy percent survey.busy_ms of survey.active_ms\n",
+        )
+        .unwrap();
+        let records = vec![
+            (
+                "survey".to_string(),
+                rec(json!({"RADIO": "phy0-ap0", "channel": 1, "active_ms": 112, "busy_ms": 14})),
+            ),
+            // A channel the scan did not visit, and one whose time is
+            // not a number: neither has a share.
+            (
+                "survey".to_string(),
+                rec(json!({"RADIO": "phy0-ap0", "channel": 2})),
+            ),
+            (
+                "survey".to_string(),
+                rec(
+                    json!({"RADIO": "phy0-ap0", "channel": 3, "active_ms": "in use", "busy_ms": 900}),
+                ),
+            ),
+        ];
+        let mut slots = Slots::default();
+        let p = render(&o, &records, &mut slots, 0);
+        let get = |k: &str| p.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone());
+        assert_eq!(get("WiFi.Scan.1.Busy"), Some(json!(12.5)));
+        assert_eq!(get("WiFi.Scan.2.Channel"), Some(json!(2)));
+        assert_eq!(get("WiFi.Scan.2.Busy"), None);
+        assert_eq!(get("WiFi.Scan.3.Busy"), None);
+        assert_eq!(get("WiFi.ScanNumberOfEntries"), Some(json!(3)));
+    }
+
+    #[test]
+    fn a_share_wants_both_fields_from_one_block() {
+        let e = Outputs::parse(
+            "bulkdata WiFi.Radio.{RADIO}.Busy share air.busy_ms of survey.active_ms\n",
+        )
+        .unwrap_err();
+        assert!(e.contains("one block"), "{e}");
     }
 
     #[test]
