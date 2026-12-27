@@ -3,7 +3,7 @@
 ## width, so each has its own line. The word a `set` stands on is the one
 ## it replaces: MBit/s for the mode, the MCS label for a 20 MHz width.
 <group name="client" key="mac">
-Station {{ mac | mac }} (on {{ _ }})
+Station {{ mac | mac }} (on {{ phy }}-ap{{ _ | int }})
 inactive time: {{ idle_s | int | scale(0.001) }} ms
 rx bytes: {{ rx_bytes | int }}
 rx packets: {{ rx_packets | int }}

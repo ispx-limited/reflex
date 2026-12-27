@@ -7,7 +7,7 @@
 ## Its line gives the time listened a value that is not a number, which
 ## keeps the real one out and leaves the channel with no busy share here.
 <group name="survey">
-Survey data from {{ _ }}
+Survey data from {{ phy }}-ap{{ _ | int }}
 frequency: {{ channel | int | frequency }} MHz [{{ active_ms | set(in use) }} use]
 frequency: {{ channel | int | frequency }} MHz
 noise: {{ noise_dbm | int }} dBm
