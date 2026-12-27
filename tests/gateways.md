@@ -14,4 +14,4 @@ Written by `tests/gateways.py`, not by hand.
 | script | pass | pass | pass |
 | script stops | pass | pass | pass |
 
-Run 2026-12-26, code adc0fc925cfc68c08df7bec2dde3d21f8edbbf5eb36895cf1ee50236ae2ea0a5
+Run 2026-12-27, code 8fddb9c16090bf0c113ecc3ba5a5b18947e71102c36fbb0b449283c135357d92
