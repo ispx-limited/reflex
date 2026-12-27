@@ -25,3 +25,9 @@ the way the broadcom-wl samples were.
   ones, which give it in the DS Parameter set as well.
 - `hostapd.txt` is five lines of `/var/log/messages` in the format of
   OpenWrt's logd, three of them a client leaving.
+- `network.txt` is `hostapd_cli -i phy1-ap1 get_config` for a backhaul
+  network, the lines hostapd's control interface writes
+  (`hostapd/ctrl_iface.c`). `network-wps.txt` is a fronthaul network with
+  WPS configured, which is when hostapd adds the passphrase lines; the
+  passphrases in it are made up, and its expected records show that none
+  is kept.

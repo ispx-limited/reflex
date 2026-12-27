@@ -45,11 +45,16 @@ the air, and for every channel the last scan visited how busy it was and
 how many networks are on it. The image has it compiled in, and any build
 reads it from a directory, as above.
 
+Where the firmware lends an app `hostapd_cli`, it also reports each
+network's security and whether it is for clients or for an extender.
+hostapd's answer to that includes a network's passphrase when WPS is
+configured; the pack keeps the two lines it names, and nothing of the
+answer is stored, logged or reported.
+
 It reports less than `broadcom-wl`, because `iw` says less. The driver
 counts one receive time for every network's frames, so busy airtime is
 not split into the radio's own networks and others'. Temperature, antenna
-chains, radar state and a network's security are not in what `iw` prints
-for an interface.
+chains and radar state are not in what `iw` prints for an interface.
 
 It has not been run on a gateway. Its templates are written from `iw`'s
 source and the fields ath11k fills, and tested against the

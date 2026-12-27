@@ -10,6 +10,11 @@ each RADIO match /sys/class/net/phy[0-9]-ap0 4
 each BSS match /sys/class/net/phy[0-9]-ap[0-9] 4
 run stations.${BSS} 15 5 iw dev ${BSS} station dump
 run info.${BSS} 300 5 iw dev ${BSS} info
+# A network's security and EasyMesh role are hostapd's to tell. Not every
+# firmware lends an app its control socket. Where a network has WPS
+# configured this answer includes its passphrase: the template keeps the
+# two lines it names and nothing else is stored, logged or reported.
+optional run network.${BSS} 300 5 hostapd_cli -i ${BSS} get_config
 run radio.${RADIO} 60 5 iw dev ${RADIO} info
 # The survey is read three ways: the channel in use every window, as the
 # counters its airtime is worked out from; every channel the last scan

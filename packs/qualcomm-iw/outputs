@@ -20,6 +20,10 @@ bulkdata WiFi.Radio.{RADIO}.Channels record.channels
 bulkdata WiFi.BSS.{BSS}.Name record.BSS
 bulkdata WiFi.BSS.{BSS}.SSID record.ssid
 bulkdata WiFi.BSS.{BSS}.Radio record.phy
+# What hostapd knows and iw does not: the network's security and whether
+# it is for clients or for an extender.
+bulkdata WiFi.BSS.{BSS}.Role record.role
+bulkdata WiFi.BSS.{BSS}.Security record.security
 
 # Clients, by MAC.
 bulkdata WiFi.Station.{mac}.MACAddress client.mac
@@ -50,10 +54,10 @@ bulkdata WiFi.Station.{mac}.Disassociations departures.departures
 # share of the scan's time on the channel that it was busy. APCount is
 # the networks whose primary channel it is, and says nothing of whose
 # they are.
-bulkdata WiFi.Scan.{RADIO/channel}.Name survey.phy/channel
-bulkdata WiFi.Scan.{RADIO/channel}.Radio survey.phy
-bulkdata WiFi.Scan.{RADIO/channel}.Channel survey.channel
-bulkdata WiFi.Scan.{RADIO/channel}.Busy percent survey.busy_ms of survey.active_ms
-bulkdata WiFi.Scan.{RADIO/channel}.APCount count heard with survey.RADIO
+bulkdata WiFi.Scan.{RADIO/channel}.Name scanned.phy/channel
+bulkdata WiFi.Scan.{RADIO/channel}.Radio scanned.phy
+bulkdata WiFi.Scan.{RADIO/channel}.Channel scanned.channel
+bulkdata WiFi.Scan.{RADIO/channel}.Busy percent scanned.busy_ms of scanned.active_ms
+bulkdata WiFi.Scan.{RADIO/channel}.APCount count heard with scanned.RADIO
 
 json all

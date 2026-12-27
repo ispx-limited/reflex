@@ -180,6 +180,10 @@ fn qualcomm_iw() -> Option<Result<Pack, String>> {
                 include_str!("../../packs/qualcomm-iw/templates/radio.tpl"),
             ),
             (
+                "network",
+                include_str!("../../packs/qualcomm-iw/templates/network.tpl"),
+            ),
+            (
                 "air",
                 include_str!("../../packs/qualcomm-iw/templates/air.tpl"),
             ),
