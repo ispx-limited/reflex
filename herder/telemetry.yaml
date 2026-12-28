@@ -9,9 +9,10 @@
 # keeps, so a short broker outage leaves no hole.
 #
 # Degraded! and Recovered! go on the device timeline, where a support
-# agent looks. OperationComplete covers ProbeNow(): a USP Broker refuses
-# a Service's asynchronous command for a Controller with no such
-# subscription. ValueChange keeps the configuration the module shows in
+# agent looks. OperationComplete names each command: a USP Broker
+# refuses a Service's asynchronous command for a Controller with no
+# subscription to it, and obuspa takes only paths ending in "()" for
+# this type. ValueChange keeps the configuration the module shows in
 # step with Sets, and ObjectDeletion on the Target table clears a
 # deleted row's values from the device's view (an agent takes
 # ObjectDeletion on a table only, not on the app's root object).
@@ -37,7 +38,9 @@ spec:
         - Device.X_ISPX-CO_Reflex.Target.*.Recovered!
     - notifType: OperationComplete
       referenceList:
-        - Device.X_ISPX-CO_Reflex.
+        - Device.X_ISPX-CO_Reflex.HTTPTest()
+        - Device.X_ISPX-CO_Reflex.PathTrace()
+        - Device.X_ISPX-CO_Reflex.ProbeNow()
     - notifType: ValueChange
       referenceList:
         - Device.X_ISPX-CO_Reflex.Target.*.Enable
@@ -74,6 +77,7 @@ spec:
         - Device.X_ISPX-CO_Reflex.Target.*.Result.P99RTT
         - Device.X_ISPX-CO_Reflex.Target.*.Result.Jitter
         - Device.X_ISPX-CO_Reflex.Target.*.Result.Sent
+        - Device.X_ISPX-CO_Reflex.Target.*.Result.WindowEnd
         - Device.X_ISPX-CO_Reflex.Target.*.Result.Received
         - Device.X_ISPX-CO_Reflex.Target.*.Result.Lost
         - Device.X_ISPX-CO_Reflex.Target.*.Result.Errors

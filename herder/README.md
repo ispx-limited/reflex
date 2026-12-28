@@ -20,7 +20,7 @@ Each file is a Herder config document; upload them through
   an overlay scoped to `tag:app:reflex`.
 - `telemetry.yaml`: results sampled once a window through the gateway's
   Bulk Data agent, `Degraded!` and `Recovered!` on the device timeline,
-  the `OperationComplete` subscription `ProbeNow()` needs, and
+  the `OperationComplete` subscription its commands need, and
   ValueChange on the configuration the tab shows.
 
 Needs Herder 0.107 or later: the WiFi module uses fields filled from
