@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.1](https://github.com/ispx-limited/reflex/compare/v0.9.0...v0.9.1) (2027-01-01)
+
+
+### Fixed
+
+* **docs:** build the site for pull requests ([#34](https://github.com/ispx-limited/reflex/issues/34)) ([29f34f9](https://github.com/ispx-limited/reflex/commit/29f34f94e41a98fa9ee4eac1a2e86c16fa3aa0a7))
+* **herder:** subscribe to each command by name and report the window's end ([#31](https://github.com/ispx-limited/reflex/issues/31)) ([f4acdfc](https://github.com/ispx-limited/reflex/commit/f4acdfc0413848bd431d779f486b2f4a8a5fdd6b))
+
 ## [0.9.0](https://github.com/ispx-limited/reflex/compare/v0.8.1...v0.9.0) (2026-12-27)
 
 
